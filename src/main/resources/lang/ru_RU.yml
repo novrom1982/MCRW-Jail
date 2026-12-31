@@ -1,0 +1,55 @@
+prefix: "<dark_gray>[<red>Тюрьма</red>]</dark_gray> "
+
+jail:
+  jailed-target: "<red>Вы заключены под стражу на <yellow><time></yellow>. Причина: <white><reason></white></red>"
+  jailed-sizo: "<dark_red>Вы помещены в СИЗО строгого режима на <yellow><time></yellow>. Причина: <white><reason></white></dark_red>"
+  jailed-broadcast: "<red>Игрок <yellow><player></yellow> посажен в тюрьму на <white><time></white> (<gray><reason></gray>).</red>"
+  released-target: "<green>Ваш срок истёк! Вы освобождены, изъятые вещи возвращены.</green>"
+  released-wiped: "<yellow>Ваш срок истёк! Вы освобождены (вещи изъяты без возврата по решению администрации).</yellow>"
+  released-admin: "<green>Вы освободили игрока <yellow><player></yellow>.</green>"
+  already-jailed: "<red>Игрок <yellow><player></yellow> уже находится в тюрьме или в розыске!</red>"
+  not-jailed: "<red>Игрок <yellow><player></yellow> не числится в тюрьме.</red>"
+  bypass-protected: "<red>Этого игрока нельзя посадить в тюрьму.</red>"
+  no-free-cells: "<red>Нет свободных камер! Игрок отправлен в общую зону тюрьмы.</red>"
+
+restrictions:
+  muted: "<red>Заключённым запрещено писать в чат!</red>"
+  command-blocked: "<red>Эта команда недоступна в тюрьме. Доступно: <yellow>/jailstatus</yellow>, <yellow>/jailpay</yellow>, <yellow>/rules</yellow>.</red>"
+  teleport-blocked: "<red>Телепортация на территорию тюрьмы запрещена!</red>"
+
+pay:
+  disabled: "<red>Выкуп из тюрьмы сейчас отключён.</red>"
+  nopay-active: "<red>Для этого заключённого выкуп запрещён (<yellow>nopay</yellow> или особый режим)!</red>"
+  infinite-not-allowed: "<red>Бессрочное заключение нельзя выкупить.</red>"
+  not-enough-money: "<red>Недостаточно средств! Для выкупа требуется <yellow><cost></yellow>.</red>"
+  success-self: "<green>Вы выкупились из тюрьмы за <yellow><cost></yellow>!</green>"
+  success-other: "<green>Вы выкупили игрока <yellow><player></yellow> из тюрьмы за <yellow><cost></yellow>!</green>"
+
+escape:
+  escaped-broadcast: "<gold><bold>ВНИМАНИЕ!</bold> Заключённый <yellow><player></yellow> сбежал из тюрьмы и объявлен в розыск!</gold>"
+  escaped-target: "<gold>Вы выбрались на свободу! Остерегайтесь отрядов тюремной охраны — они выходят на охоту каждый час.</gold>"
+  wave-spawned: "<dark_red><bold>ТРЕВОГА!</bold> Отряд тюремной охраны (волна <wave>) вышел на ваш след!</dark_red>"
+  wave-cleared: "<green>Вы отбили волну охраны (<wave>/<max>)!</green>"
+  wanted-cleared: "<green><bold>РОЗЫСК СНЯТ!</bold> Вы отбили все отряды охраны и вернули свои вещи!</green>"
+  caught-by-guards: "<dark_red>Вас ликвидировала тюремная охрана! Вы возвращены в камеру со штрафом <yellow>+<penalty></yellow>.</dark_red>"
+  surrender-success: "<yellow>Вы сдались с повинной и вернулись в камеру досиживать срок.</yellow>"
+  not-escaped: "<red>Вы не находитесь в бегах.</red>"
+
+quest:
+  progress: "<gray>Квест «Побег из тюрьмы»: напишите фразу ещё <yellow><left></yellow> раз(а)...</gray>"
+  started: "<gold>Вы добровольно отправились в тюрьму! Найдите способ выбраться через канализацию и отбейтесь от погони.</gold>"
+  cooldown: "<red>Вы недавно проходили квест побега. Повторно можно через <yellow><time></yellow>.</red>"
+
+vote:
+  started: "<yellow>Игрок <white><initiator></white> начал голосование за отправку <red><target></red> в СИЗО (<gray><reason></gray>). Пишите <green>/jailvote yes</green>!</yellow>"
+  already-running: "<red>Сейчас уже идёт голосование!</red>"
+  voted: "<green>Ваш голос учтён (<current>/<needed>).</green>"
+  already-voted: "<red>Вы уже голосовали.</red>"
+  passed: "<red>Большинством голосов <yellow><target></yellow> отправлен в СИЗО на <white><time></white>!</red>"
+  failed: "<gray>Голосование против <yellow><target></yellow> не набрало нужного числа голосов.</gray>"
+
+status:
+  header: "<gold>=== Статус заключения: <yellow><player></yellow> ===</gold>"
+  in-cell: "<gray>Режим: <white><type></white> | Камера: <yellow><cell></yellow> | Осталось: <green><time></green> | Причина: <white><reason></white></gray>"
+  escaped: "<gray>Статус: <red>В РОЗЫСКЕ</red> | Отбито волн: <yellow><waves></yellow> | Следующий отряд через: <gold><next_wave></gold></gray>"
+  clean: "<green>Игрок <yellow><player></yellow> законопослушен.</green>"
