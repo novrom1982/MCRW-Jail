@@ -21,6 +21,10 @@ commands:
     description: Освободить игрока из тюрьмы или снять розыск
     usage: /unjail <игрок>
     permission: mcrwjail.unjail
+  unjailforce:
+    description: Принудительно удалить заключённого из базы и освободить камеру (без ожидания входа)
+    usage: /unjailforce <игрок>
+    permission: mcrwjail.unjail
   jailpay:
     description: Выкупиться из тюрьмы или выкупить другого игрока
     usage: /jailpay [игрок]
