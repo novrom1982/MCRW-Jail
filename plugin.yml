@@ -1,0 +1,66 @@
+name: MCRW-Jail
+version: 1.0.0
+main: ru.mcrealworld.jail.MCRWJailPlugin
+api-version: '1.21'
+author: Roman
+website: https://mcrealworld.ru
+softdepend:
+  - Vault
+  - LuckPerms
+  - Essentials
+  - MCRW-Stats
+  - MCRW-NetheriteMobs
+  - MCRW-Bank
+
+commands:
+  jail:
+    description: Посадить игрока в тюрьму (поддерживает -t/-r, nopay, wipe, sizo)
+    usage: /jail <игрок> -t <время> -r <причина> [nopay] [wipe] [sizo]
+    permission: mcrwjail.jail
+  unjail:
+    description: Освободить игрока из тюрьмы или снять розыск
+    usage: /unjail <игрок>
+    permission: mcrwjail.unjail
+  jailpay:
+    description: Выкупиться из тюрьмы или выкупить другого игрока
+    usage: /jailpay [игрок]
+    aliases: [jp]
+    permission: mcrwjail.pay
+  jailvote:
+    description: Запустить голосование за отправку нарушителя в СИЗО
+    usage: /jailvote <игрок> [причина]
+    aliases: [jv]
+    permission: mcrwjail.vote
+  jailstatus:
+    description: Проверить статус заключения и оставшийся срок
+    usage: /jailstatus [игрок]
+    aliases: [js, jtime]
+    permission: mcrwjail.status
+  jailsurrender:
+    description: Сдаться с повинной при побеге и вернуться в камеру
+    usage: /jailsurrender
+    permission: mcrwjail.surrender
+  jailadmin:
+    description: Управление камерами, периметром, бочками наград и импортом БД
+    usage: /jailadmin <reload|importlegacy|setbarrel|refillbarrels|setperimeter|setsizo|setrelease>
+    aliases: [ja]
+    permission: mcrwjail.admin
+
+permissions:
+  mcrwjail.jail:
+    default: op
+  mcrwjail.unjail:
+    default: op
+  mcrwjail.admin:
+    default: op
+  mcrwjail.bypass:
+    description: Защита от ареста и свободный телепорт в периметр тюрьмы
+    default: op
+  mcrwjail.pay:
+    default: true
+  mcrwjail.vote:
+    default: true
+  mcrwjail.status:
+    default: true
+  mcrwjail.surrender:
+    default: true
