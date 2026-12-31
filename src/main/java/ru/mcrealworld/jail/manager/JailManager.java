@@ -157,6 +157,11 @@ public class JailManager {
         PrisonerData data = prisoners.get(uuid);
         if (data == null) return;
 
+        if (data.getRemainingSeconds() == 0L && !data.isInfinite() && !data.isEscaped()) {
+            releasePlayer(uuid, true);
+            return;
+        }
+
         data.setPlayerName(player.getName());
         recordActivity(uuid);
 
@@ -272,5 +277,28 @@ public class JailManager {
             plugin.getDatabaseManager().savePrisoner(data);
         }
     }
+
+        /**
+     * Помечает оффлайн-игрока на освобождение при входе, но камеру освобождает сразу.
+     */
+    public boolean scheduleOfflineRelease(UUID uuid) {
+        PrisonerData data = prisoners.get(uuid);
+        if (data == null) return false;
+
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null && online.isOnline()) {
+            return releasePlayer(uuid, !data.isEscaped());
+        }
+
+        if (data.getCellId() > 0) {
+            plugin.getCellManager().releaseCell(data.getCellId());
+            data.setCellId(-1);
+        }
+        data.setRemainingSeconds(0L);
+        data.setEscaped(false);
+        plugin.getDatabaseManager().savePrisoner(data);
+        return true;
+    }
+
 }
 
