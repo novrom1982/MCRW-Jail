@@ -1,0 +1,212 @@
+language: "ru_RU"
+
+database:
+  host: "localhost"
+  port: 3306
+  database: "mcrw_jail"
+  username: "root"
+  password: ""
+  pool-size: 5
+  table-prefix: "mcrw_jail_"
+
+# Разовый импорт камер, СИЗО и истории из старой базы Jail (/jailadmin importlegacy)
+legacy-import:
+  enabled: true
+  host: "localhost"
+  port: 3306
+  database: "jail"
+  username: "root"
+  password: ""
+  table-prefix: "j3_"
+  import-records: true
+
+prison:
+  world: "world"
+  # Кубоид периметра тюрьмы (совпадает с WG-регионом prison; выход наружу = побег)
+  perimeter:
+    min: { x: -312, y: -64, z: -588 }
+    max: { x: -241, y: 319, z: -506 }
+  # Точка освобождения на поверхности у входа
+  release-location:
+    world: "world"
+    x: -275.46
+    y: 65.0
+    z: -499.27
+    yaw: 0.0
+    pitch: 0.0
+  # Камера СИЗО (строгий режим без возможности побега, в т.ч. для /jailvote)
+  sizo-location:
+    world: "world"
+    x: -275.59
+    y: 58.0
+    z: -564.52
+    yaw: 0.0
+    pitch: 0.0
+  # Возвращать игрока на его исходную позицию до ареста при честном освобождении
+  return-to-previous-location: true
+  # Случайный выбор камеры (false = по порядку номеров)
+  random-cell: true
+
+timers:
+  # Считать срок только пока игрок онлайн
+  countdown-offline: false
+  # Ставить таймер на паузу, если игрок в АФК дольше указанного времени
+  max-afk-time: "10m"
+  # Поддержание сытости в камере (чтобы заключённые не умирали от голода)
+  food-control:
+    enabled: true
+    min-food: 10
+    max-food: 20
+
+restrictions:
+  # Полный мут заключённых в чат
+  automatic-mute: true
+  # Запрет телепортации игроков без права mcrwjail.bypass внутрь периметра тюрьмы
+  block-teleport-inside: true
+  # Очищать точку /back при смерти или освобождении в тюрьме
+  clear-back-on-death-or-release: true
+  # Разрешённые команды в тюрьме
+  command-whitelist:
+    - "/ping"
+    - "/money"
+    - "/bal"
+    - "/balance"
+    - "/list"
+    - "/jailstatus"
+    - "/js"
+    - "/jtime"
+    - "/jailpay"
+    - "/jp"
+    - "/jailsurrender"
+    - "/login"
+    - "/l"
+    - "/rules"
+    - "/hub"
+  # Типы блоков, с которыми заключённый может взаимодействовать внутри периметра
+  allowed-interact-blocks:
+    - "BARREL"
+    - "DROPPER"
+    - "DISPENSER"
+    - "ENDER_CHEST"
+    - "OAK_TRAPDOOR"
+    - "SPRUCE_TRAPDOOR"
+    - "BIRCH_TRAPDOOR"
+    - "JUNGLE_TRAPDOOR"
+    - "ACACIA_TRAPDOOR"
+    - "DARK_OAK_TRAPDOOR"
+    - "MANGROVE_TRAPDOOR"
+    - "CHERRY_TRAPDOOR"
+    - "BAMBOO_TRAPDOOR"
+    - "CRIMSON_TRAPDOOR"
+    - "WARPED_TRAPDOOR"
+    - "OAK_DOOR"
+    - "SPRUCE_DOOR"
+    - "BIRCH_DOOR"
+    - "DARK_OAK_DOOR"
+    - "STONE_BUTTON"
+    - "OAK_BUTTON"
+    - "OAK_PRESSURE_PLATE"
+    - "STONE_PRESSURE_PLATE"
+    - "LIGHT_WEIGHTED_PRESSURE_PLATE"
+    - "HEAVY_WEIGHTED_PRESSURE_PLATE"
+jailpay:
+  enabled: true
+  price-per-minute: 10.0
+  infinite-price: 10000.0
+  # Для каких типов ареста разрешён выкуп (BANK и QUEST выкупить нельзя)
+  allowed-types:
+    - "RULE"
+
+jailvote:
+  enabled: true
+  duration: "180s"
+  min-yes-votes: 4
+  jail-time: "30m"
+  reason: "ст.3 п.4 (Голосование игроков)"
+  send-to-sizo: true
+
+quest:
+  enabled: true
+  # Фраза, которую нужно написать 5 раз подряд в чат для старта квеста побега
+  trigger-phrase: "Хочу в тюрьму"
+  required-repeats: 5
+  phrase-timeout-seconds: 30
+  hide-trigger-from-chat-after: 1
+  jail-time: "45m"
+  reason: "Квест: Побег из тюрьмы"
+  cooldown: "24h"
+
+escape-and-guards:
+  enabled: true
+  # Штраф к сроку, если беглеца поймали (убили) охранники
+  caught-penalty: "15m"
+  # Интервал между волнами охраны для беглецов
+  wave-interval: "60m"
+  # Сколько волн нужно отбить для снятия розыска по типам ареста (-1 = бесконечно, пока не погашен долг)
+  waves-to-clear:
+    RULE: 3
+    QUEST: 1
+    BANK: -1
+  # Дистанция, при превышении которой отставшие охранники телепортируются к беглецу
+  guard-teleport-distance: 30.0
+  # Команда спавна мобов из MCRW-NetheriteMobs (%profile%, %world%, %x%, %y%, %z%, %player%)
+  spawn-command: "nmobs spawn %profile% %world% %x% %y% %z%"
+  # Нарастающие по силе волны отрядов тюремной охраны
+  waves:
+    1:
+      - profile: "prison_guard_hound"
+        count: 2
+      - profile: "prison_guard_warden"
+        count: 1
+    2:
+      - profile: "prison_guard_hound"
+        count: 2
+      - profile: "prison_guard_warden"
+        count: 2
+    3:
+      - profile: "prison_guard_elite"
+        count: 2
+      - profile: "prison_guard_warden"
+        count: 2
+
+# Автовосполнение наградных бочек в комнатах ведьм/скелетов/зомби при успешном побеге
+reward-barrels:
+  refill-on-escape: true
+
+# Табличка на камере (4 строки)
+cell-sign:
+  enabled: true
+  lines:
+    - "&4[Заключённый]"
+    - "&0%player%"
+    - "&1Срок: &0%time%"
+    - "&0%reason%"
+
+# Консольные команды на ключевые события (%player%, %reason%, %time%)
+event-commands:
+  on-jail:
+    - "lp user %player% meta setsuffix 10 \"&4 [Арестант]\""
+    - "lp user %player% permission set backpack.use false"
+    - "dbroadcast primary \"# &c&lТюрьма MCRealWorld\\nИгрок **%player%** заключён под стражу на **%time%**. Причина: **%reason%**\""
+  on-escape:
+    - "lp user %player% meta removesuffix 10"
+    - "lp user %player% meta setsuffix 10 \"&c [Беглец]\""
+    - "dbroadcast primary \"# &6&lПобег из тюрьмы!\\nЗаключённый **%player%** сбежал через канализацию и объявлен в розыск!\""
+  on-wanted-clear:
+    - "lp user %player% meta removesuffix 10"
+    - "lp user %player% permission unset backpack.use"
+  on-release:
+    - "lp user %player% meta removesuffix 10"
+    - "lp user %player% permission unset backpack.use"
+
+# Список статей для удобного Tab-complete в /jail
+rule-suggestions:
+  - "ст.2_п.1"
+  - "ст.2_п.2"
+  - "ст.3_п.1"
+  - "ст.3_п.2"
+  - "ст.3_п.3"
+  - "ст.3_п.4"
+  - "ст.3_п.5"
+  - "ст.3_п.6"
+  - "ст.3_п.7"
