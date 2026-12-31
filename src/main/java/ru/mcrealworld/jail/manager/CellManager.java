@@ -1,0 +1,131 @@
+package ru.mcrealworld.jail.manager;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
+import org.bukkit.block.sign.SignSide;
+import ru.mcrealworld.jail.MCRWJailPlugin;
+import ru.mcrealworld.jail.model.JailCell;
+import ru.mcrealworld.jail.model.PrisonerData;
+import ru.mcrealworld.jail.util.TimeParser;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class CellManager {
+
+    private final MCRWJailPlugin plugin;
+    private final Map<Integer, JailCell> cellsById = new ConcurrentHashMap<>();
+    private final LegacyComponentSerializer legacy = LegacyComponentSerializer.legacyAmpersand();
+
+    public CellManager(MCRWJailPlugin plugin) {
+        this.plugin = plugin;
+        reloadCells();
+    }
+
+    public void reloadCells() {
+        cellsById.clear();
+        for (JailCell cell : plugin.getDatabaseManager().loadAllCells()) {
+            cellsById.put(cell.getId(), cell);
+        }
+        plugin.getLogger().info("Загружено тюремных камер: " + cellsById.size());
+    }
+
+    public JailCell getCell(int id) {
+        return cellsById.get(id);
+    }
+
+    public Collection<JailCell> getAllCells() {
+        return Collections.unmodifiableCollection(cellsById.values());
+    }
+
+    public Optional<JailCell> allocateFreeCell(UUID prisonerUuid) {
+        List<JailCell> free = cellsById.values().stream()
+                .filter(c -> !c.isOccupied())
+                .toList();
+        if (free.isEmpty()) return Optional.empty();
+
+        boolean random = plugin.getConfig().getBoolean("prison.random-cell", true);
+        JailCell chosen = random
+                ? free.get(ThreadLocalRandom.current().nextInt(free.size()))
+                : free.getFirst();
+
+        chosen.setOccupantUuid(prisonerUuid);
+        plugin.getDatabaseManager().updateCellOccupant(chosen.getId(), prisonerUuid);
+        return Optional.of(chosen);
+    }
+
+    public void releaseCell(int cellId) {
+        JailCell cell = cellsById.get(cellId);
+        if (cell == null) return;
+        cell.setOccupantUuid(null);
+        plugin.getDatabaseManager().updateCellOccupant(cellId, null);
+        clearCellSign(cell);
+    }
+
+    public void updateCellSign(JailCell cell, PrisonerData data) {
+        if (cell == null || !cell.hasSign() || !plugin.getConfig().getBoolean("cell-sign.enabled", true)) return;
+        Location loc = cell.toSignLocation();
+        if (loc == null) return;
+
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Block block = loc.getBlock();
+            if (!(block.getState() instanceof Sign sign)) return;
+
+            List<String> lines = plugin.getConfig().getStringList("cell-sign.lines");
+            SignSide front = sign.getSide(Side.FRONT);
+            String timeStr = TimeParser.formatSeconds(data.getRemainingSeconds());
+
+            for (int i = 0; i < 4; i++) {
+                String raw = i < lines.size() ? lines.get(i) : "";
+                raw = raw.replace("%player%", data.getPlayerName())
+                         .replace("%time%", timeStr)
+                         .replace("%reason%", data.getReason())
+                         .replace("%cell%", cell.getName());
+                front.line(i, legacy.deserialize(raw));
+            }
+            sign.update(true, false);
+        });
+    }
+
+    public void clearCellSign(JailCell cell) {
+        if (cell == null || !cell.hasSign()) return;
+        Location loc = cell.toSignLocation();
+        if (loc == null) return;
+
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Block block = loc.getBlock();
+            if (!(block.getState() instanceof Sign sign)) return;
+            SignSide front = sign.getSide(Side.FRONT);
+            for (int i = 0; i < 4; i++) {
+                front.line(i, Component.empty());
+            }
+            sign.update(true, false);
+        });
+    }
+
+    public Location getSizoLocation() {
+        return readLocationFromConfig("prison.sizo-location");
+    }
+
+    public Location getReleaseLocation() {
+        return readLocationFromConfig("prison.release-location");
+    }
+
+    private Location readLocationFromConfig(String path) {
+        String worldName = plugin.getConfig().getString(path + ".world", "world");
+        var world = Bukkit.getWorld(worldName);
+        if (world == null) return null;
+        double x = plugin.getConfig().getDouble(path + ".x");
+        double y = plugin.getConfig().getDouble(path + ".y");
+        double z = plugin.getConfig().getDouble(path + ".z");
+        float yaw = (float) plugin.getConfig().getDouble(path + ".yaw", 0.0);
+        float pitch = (float) plugin.getConfig().getDouble(path + ".pitch", 0.0);
+        return new Location(world, x, y, z, yaw, pitch);
+    }
+}
