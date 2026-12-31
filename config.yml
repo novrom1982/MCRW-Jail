@@ -142,6 +142,11 @@ escape-and-guards:
   caught-penalty: "15m"
   # Интервал между волнами охраны для беглецов
   wave-interval: "60m"
+  # Время жизни отряда охраны в минутах (чтобы мобы не висели в мире вечно)
+  squad-lifetime-minutes: 15
+  # Миры, где отряды охраны не спавнятся (таймер ждёт выхода игрока в обычный мир)
+  disabled-worlds:
+    - "world_lobby"
   # Сколько волн нужно отбить для снятия розыска по типам ареста (-1 = бесконечно, пока не погашен долг)
   waves-to-clear:
     RULE: 3
@@ -149,25 +154,37 @@ escape-and-guards:
     BANK: -1
   # Дистанция, при превышении которой отставшие охранники телепортируются к беглецу
   guard-teleport-distance: 30.0
-  # Команда спавна мобов из MCRW-NetheriteMobs (%profile%, %world%, %x%, %y%, %z%, %player%)
-  spawn-command: "nmobs spawn %profile% %world% %x% %y% %z%"
+  # Команда спавна мобов из MCRW-NetheriteMobs (%profile%, %player%, %tier%)
+  spawn-command: "nmobs spawn %profile% %player% %tier%"
   # Нарастающие по силе волны отрядов тюремной охраны
   waves:
     1:
       - profile: "prison_guard_hound"
+        tier: "normal"
         count: 2
       - profile: "prison_guard_warden"
+        tier: "normal"
         count: 1
     2:
       - profile: "prison_guard_hound"
+        tier: "special"
         count: 2
+      - profile: "prison_guard_marksman"
+        tier: "normal"
+        count: 1
       - profile: "prison_guard_warden"
+        tier: "normal"
         count: 2
     3:
-      - profile: "prison_guard_elite"
+      - profile: "prison_guard_marksman"
+        tier: "special"
         count: 2
       - profile: "prison_guard_warden"
+        tier: "special"
         count: 2
+      - profile: "prison_guard_commander"
+        tier: "special"
+        count: 1
 
 # Автовосполнение наградных бочек в комнатах ведьм/скелетов/зомби при успешном побеге
 reward-barrels:
