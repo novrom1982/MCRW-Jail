@@ -1,0 +1,55 @@
+prefix: "<dark_gray>[<red>Prison</red>]</dark_gray> "
+
+jail:
+  jailed-target: "<red>You have been jailed for <yellow><time></yellow>. Reason: <white><reason></white></red>"
+  jailed-sizo: "<dark_red>You have been placed in maximum-security solitary confinement for <yellow><time></yellow>. Reason: <white><reason></white></dark_red>"
+  jailed-broadcast: "<red>Player <yellow><player></yellow> was jailed for <white><time></white> (<gray><reason></gray>).</red>"
+  released-target: "<green>Your sentence has expired! You have been released and your items returned.</green>"
+  released-wiped: "<yellow>Your sentence has expired! You have been released (items confiscated permanently).</yellow>"
+  released-admin: "<green>You released player <yellow><player></yellow>.</green>"
+  already-jailed: "<red>Player <yellow><player></yellow> is already jailed or wanted!</red>"
+  not-jailed: "<red>Player <yellow><player></yellow> is not in prison.</red>"
+  bypass-protected: "<red>This player cannot be jailed.</red>"
+  no-free-cells: "<red>No free cells available! Player sent to general holding.</red>"
+
+restrictions:
+  muted: "<red>Prisoners are muted in chat!</red>"
+  command-blocked: "<red>This command is disabled in prison. Allowed: <yellow>/jailstatus</yellow>, <yellow>/jailpay</yellow>, <yellow>/rules</yellow>.</red>"
+  teleport-blocked: "<red>Teleportation into the prison perimeter is forbidden!</red>"
+
+pay:
+  disabled: "<red>Bail is currently disabled.</red>"
+  nopay-active: "<red>Bail is prohibited for this prisoner (<yellow>nopay</yellow> or special mode)!</red>"
+  infinite-not-allowed: "<red>A life sentence cannot be bailed out.</red>"
+  not-enough-money: "<red>Not enough money! Bail requires <yellow><cost></yellow>.</red>"
+  success-self: "<green>You bailed yourself out for <yellow><cost></yellow>!</green>"
+  success-other: "<green>You bailed <yellow><player></yellow> out of prison for <yellow><cost></yellow>!</green>"
+
+escape:
+  escaped-broadcast: "<gold><bold>ALERT!</bold> Prisoner <yellow><player></yellow> escaped from prison and is now WANTED!</gold>"
+  escaped-target: "<gold>You escaped! Beware of prison guard squads hunting you every hour.</gold>"
+  wave-spawned: "<dark_red><bold>WARNING!</bold> A prison guard squad (wave <wave>) has tracked you down!</dark_red>"
+  wave-cleared: "<green>You defeated guard wave (<wave>/<max>)!</green>"
+  wanted-cleared: "<green><bold>WANTED CLEARED!</bold> You defeated all guard waves and recovered your items!</green>"
+  caught-by-guards: "<dark_red>You were eliminated by prison guards! Returned to your cell with a <yellow>+<penalty></yellow> penalty.</dark_red>"
+  surrender-success: "<yellow>You surrendered and returned to your cell to serve the rest of your time.</yellow>"
+  not-escaped: "<red>You are not an escapee.</red>"
+
+quest:
+  progress: "<gray>Prison Break Quest: type the phrase <yellow><left></yellow> more time(s)...</gray>"
+  started: "<gold>You voluntarily entered prison! Find a way through the sewers and survive the chase.</gold>"
+  cooldown: "<red>You recently played the escape quest. Try again in <yellow><time></yellow>.</red>"
+
+vote:
+  started: "<yellow><white><initiator></white> started a vote to send <red><target></red> to solitary (<gray><reason></gray>). Type <green>/jailvote yes</green>!</yellow>"
+  already-running: "<red>A vote is already in progress!</red>"
+  voted: "<green>Your vote has been counted (<current>/<needed>).</green>"
+  already-voted: "<red>You have already voted.</red>"
+  passed: "<red>By majority vote, <yellow><target></yellow> was sent to solitary for <white><time></white>!</red>"
+  failed: "<gray>The vote against <yellow><target></yellow> did not reach the required votes.</gray>"
+
+status:
+  header: "<gold>=== Prison Status: <yellow><player></yellow> ===</gold>"
+  in-cell: "<gray>Mode: <white><type></white> | Cell: <yellow><cell></yellow> | Remaining: <green><time></green> | Reason: <white><reason></white></gray>"
+  escaped: "<gray>Status: <red>WANTED</red> | Waves cleared: <yellow><waves></yellow> | Next squad in: <gold><next_wave></gold></gray>"
+  clean: "<green>Player <yellow><player></yellow> has a clean record.</green>"
