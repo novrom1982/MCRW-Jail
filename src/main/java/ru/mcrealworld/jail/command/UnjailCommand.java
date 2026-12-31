@@ -6,6 +6,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
 import ru.mcrealworld.jail.MCRWJailPlugin;
 import ru.mcrealworld.jail.model.PrisonerData;
 
@@ -32,9 +33,7 @@ public class UnjailCommand implements CommandExecutor, TabCompleter {
         }
 
         OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[0]);
-        if (target == null) {
-            target = Bukkit.getOfflinePlayer(args[0]);
-        }
+        if (target == null) target = Bukkit.getOfflinePlayer(args[0]);
         String targetName = target.getName() != null ? target.getName() : args[0];
 
         PrisonerData data = plugin.getJailManager().getPrisoner(target.getUniqueId());
@@ -43,10 +42,14 @@ public class UnjailCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // Если игрок был в бегах — просто снимаем розыск на месте; если сидел в камере — возвращаем на выход
-        boolean teleportToExit = !data.isEscaped();
-        plugin.getJailManager().releasePlayer(target.getUniqueId(), teleportToExit);
-        plugin.getLangManager().send(sender, "jail.released-admin", Map.of("player", targetName));
+        Player online = Bukkit.getPlayer(target.getUniqueId());
+        if (online != null && online.isOnline()) {
+            plugin.getJailManager().releasePlayer(target.getUniqueId(), !data.isEscaped());
+            plugin.getLangManager().send(sender, "jail.released-admin", Map.of("player", targetName));
+        } else {
+            plugin.getJailManager().scheduleOfflineRelease(target.getUniqueId());
+            sender.sendMessage("§aИгрок §e" + targetName + " §aоффлайн: камера освобождена, вещи вернутся при его следующем входе.");
+        }
         return true;
     }
 
