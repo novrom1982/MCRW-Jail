@@ -9,6 +9,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import ru.mcrealworld.jail.MCRWJailPlugin;
 import ru.mcrealworld.jail.api.JailType;
+import ru.mcrealworld.jail.model.Prison;
 import ru.mcrealworld.jail.util.TimeParser;
 
 import java.util.*;
@@ -28,8 +29,8 @@ public class JailCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length < 2) {
-            sender.sendMessage("§eИспользование: §f/jail <игрок> -t <время> -r <причина> [nopay] [wipe] [sizo]");
-            sender.sendMessage("§7Или коротко: §f/jail <игрок> <время> <причина> [nopay] [wipe] [sizo]");
+            sender.sendMessage("§eИспользование: §f/jail <игрок> -t <время> -r <причина> [-j <тюрьма>] [nopay] [wipe] [sizo]");
+            sender.sendMessage("§7Или коротко: §f/jail <игрок> <время> <причина> [-j <тюрьма>] [nopay] [wipe] [sizo]");
             return true;
         }
 
@@ -53,10 +54,10 @@ public class JailCommand implements CommandExecutor, TabCompleter {
         long durationSeconds = 0L;
         boolean noPay = false;
         boolean wipe = false;
+        String prisonName = "default";
         JailType type = JailType.RULE;
         List<String> reasonTokens = new ArrayList<>();
 
-        // Гибкий парсер: поддерживает и "-t 30m -r ст.3 п.2", и "60m Неуплата кредита nopay"
         int i = 1;
         boolean readingReasonFlag = false;
         while (i < args.length) {
@@ -65,6 +66,12 @@ public class JailCommand implements CommandExecutor, TabCompleter {
 
             if (lower.equals("-t") && i + 1 < args.length) {
                 durationSeconds = TimeParser.parseToSeconds(args[i + 1]);
+                readingReasonFlag = false;
+                i += 2;
+                continue;
+            }
+            if (lower.equals("-j") && i + 1 < args.length) {
+                prisonName = args[i + 1].toLowerCase();
                 readingReasonFlag = false;
                 i += 2;
                 continue;
@@ -114,6 +121,11 @@ public class JailCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (!plugin.getPrisonManager().exists(prisonName)) {
+            sender.sendMessage("§cТюрьма §e" + prisonName + " §cне найдена!");
+            return true;
+        }
+
         String reason = reasonTokens.isEmpty() ? "Нарушение правил сервера" : String.join(" ", reasonTokens);
         if (reason.toLowerCase().contains("кредит") && type == JailType.RULE) {
             type = JailType.BANK;
@@ -122,7 +134,7 @@ public class JailCommand implements CommandExecutor, TabCompleter {
 
         String jailerName = sender.getName();
         boolean ok = plugin.getJailManager().jailPlayer(
-                target.getUniqueId(), targetName, durationSeconds, reason, jailerName, type, noPay, wipe
+                target.getUniqueId(), targetName, durationSeconds, reason, jailerName, prisonName, type, noPay, wipe
         );
 
         if (ok) {
@@ -150,9 +162,17 @@ public class JailCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2) {
             return List.of("15m", "30m", "60m", "2h", "6h", "12h", "1d", "inf", "-t");
         }
-        List<String> suggestions = new ArrayList<>(plugin.getConfig().getStringList("rule-suggestions"));
-        suggestions.addAll(List.of("nopay", "wipe", "sizo", "-r"));
+        String prev = args[args.length - 2].toLowerCase();
         String last = args[args.length - 1].toLowerCase();
+        if (prev.equals("-j")) {
+            return plugin.getPrisonManager().getAllPrisons().stream()
+                    .map(Prison::getName)
+                    .filter(n -> n.startsWith(last))
+                    .toList();
+        }
+
+        List<String> suggestions = new ArrayList<>(plugin.getConfig().getStringList("rule-suggestions"));
+        suggestions.addAll(List.of("nopay", "wipe", "sizo", "-r", "-j"));
         return suggestions.stream()
                 .filter(s -> s.toLowerCase().startsWith(last))
                 .toList();

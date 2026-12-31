@@ -23,6 +23,10 @@ public class PrisonerData {
     private String savedOffhandBase64;
     private int savedExpLevel;
     private float savedExpProgress;
+    private String prisonName = "default";
+
+    public String getPrisonName() { return prisonName != null ? prisonName : "default"; }
+    public void setPrisonName(String prisonName) { this.prisonName = (prisonName != null && !prisonName.isBlank()) ? prisonName.toLowerCase() : "default"; }
 
     public PrisonerData(UUID uuid, String playerName, JailType type, int cellId, long remainingSeconds,
                         String reason, String jailer, boolean noPay, boolean wipeInventory) {

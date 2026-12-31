@@ -29,27 +29,27 @@ public class LegacyImporter {
         String pass = sec.getString("password", "");
         String oldPrefix = sec.getString("table-prefix", "j3_");
         boolean importRecords = sec.getBoolean("import-records", true);
+        String defaultWorld = plugin.getConfig().getString("prison.world", "world");
 
         String url = "jdbc:mysql://" + host + ":" + port + "/" + dbName + "?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8";
         int cellsCount = 0;
         int recordsCount = 0;
 
         try (Connection oldConn = DriverManager.getConnection(url, user, pass)) {
-            // 1. Импорт камер и их табличек из j3_cells
-            String cellSql = "SELECT name, world, x, y, z, yaw, pitch, signs FROM " + oldPrefix + "cells ORDER BY id ASC";
+            String cellSql = "SELECT cellid, name, `tp.x`, `tp.y`, `tp.z`, `tp.yaw`, `tp.pitch`, signs FROM "
+                    + oldPrefix + "cells ORDER BY cellid ASC";
+
             try (PreparedStatement ps = oldConn.prepareStatement(cellSql); ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String name = rs.getString("name");
-                    String world = rs.getString("world");
-                    double x = rs.getDouble("x");
-                    double y = rs.getDouble("y");
-                    double z = rs.getDouble("z");
-                    float yaw = rs.getFloat("yaw");
-                    float pitch = rs.getFloat("pitch");
+                    double x = rs.getDouble("tp.x");
+                    double y = rs.getDouble("tp.y");
+                    double z = rs.getDouble("tp.z");
+                    float yaw = rs.getFloat("tp.yaw");
+                    float pitch = rs.getFloat("tp.pitch");
                     String signsRaw = rs.getString("signs");
 
                     Integer sx = null, sy = null, sz = null;
-                    // Старый формат signs: "world,x,y,z;" или "x,y,z;"
                     if (signsRaw != null && !signsRaw.isBlank()) {
                         String firstSign = signsRaw.split(";")[0].trim();
                         String[] parts = firstSign.split(",");
@@ -66,30 +66,34 @@ public class LegacyImporter {
                         } catch (NumberFormatException ignored) {}
                     }
 
-                    JailCell cell = new JailCell(0, name, world, x, y, z, yaw, pitch, sx, sy, sz, null);
+                    JailCell cell = new JailCell(0, name, defaultWorld, x, y, z, yaw, pitch, sx, sy, sz, null);
                     plugin.getDatabaseManager().saveCell(cell);
                     cellsCount++;
                 }
             }
 
-            // 2. Перезагружаем камеры в CellManager
             plugin.getCellManager().reloadCells();
 
-            // 3. Импорт истории нарушений из j3_records (если включено)
             if (importRecords) {
-                String recSql = "SELECT playerName, uuid, jailer, reason, time FROM " + oldPrefix + "records";
+                String recSql = "SELECT * FROM " + oldPrefix + "records";
                 try (PreparedStatement ps = oldConn.prepareStatement(recSql); ResultSet rs = ps.executeQuery()) {
+                    ResultSetMetaData meta = rs.getMetaData();
+                    SetCols cols = SetCols.from(meta);
+
                     while (rs.next()) {
-                        String pName = rs.getString("playerName");
-                        String uuidStr = rs.getString("uuid");
+                        String pName = cols.has("playerName") ? rs.getString("playerName")
+                                : (cols.has("player") ? rs.getString("player") : "Unknown");
+                        String uuidStr = cols.has("uuid") ? rs.getString("uuid") : null;
                         UUID uuid = null;
                         if (uuidStr != null && uuidStr.length() == 36) {
                             try { uuid = UUID.fromString(uuidStr); } catch (IllegalArgumentException ignored) {}
                         }
-                        String jailer = rs.getString("jailer");
-                        String reason = rs.getString("reason");
-                        long timeSec = rs.getLong("time") / 1000L; // в старом Jail время хранилось в мс
-                        plugin.getDatabaseManager().insertRecord(uuid, pName, jailer != null ? jailer : "CONSOLE",
+                        String jailer = cols.has("jailer") ? rs.getString("jailer") : "CONSOLE";
+                        String reason = cols.has("reason") ? rs.getString("reason") : "Импорт";
+                        long timeSec = cols.has("time") ? rs.getLong("time") / 1000L : 0L;
+
+                        plugin.getDatabaseManager().insertRecord(uuid, pName,
+                                jailer != null ? jailer : "CONSOLE",
                                 reason != null ? reason : "Импорт", timeSec, JailType.RULE);
                         recordsCount++;
                     }
@@ -103,5 +107,16 @@ public class LegacyImporter {
             plugin.getLogger().severe("Ошибка импорта из старой БД: " + e.getMessage());
             return "Ошибка подключения/чтения старой БД: " + e.getMessage();
         }
+    }
+
+    private record SetCols(java.util.Set<String> names) {
+        static SetCols from(ResultSetMetaData meta) throws SQLException {
+            java.util.Set<String> set = new java.util.HashSet<>();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                set.add(meta.getColumnLabel(i).toLowerCase());
+            }
+            return new SetCols(set);
+        }
+        boolean has(String col) { return names.contains(col.toLowerCase()); }
     }
 }

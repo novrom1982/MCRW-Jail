@@ -27,6 +27,9 @@ public class MCRWJailPlugin extends JavaPlugin {
     private VoteManager voteManager;
     private QuestChatManager questChatManager;
     private Economy economy;
+    private PrisonManager prisonManager;
+
+    public PrisonManager getPrisonManager() { return prisonManager; }
 
     @Override
     public void onEnable() {
@@ -45,6 +48,7 @@ public class MCRWJailPlugin extends JavaPlugin {
 
         this.legacyImporter = new LegacyImporter(this);
         this.inventoryVaultManager = new InventoryVaultManager(this);
+        this.prisonManager = new PrisonManager(this);
         this.cellManager = new CellManager(this);
         this.rewardBarrelManager = new RewardBarrelManager(this);
         this.escapeGuardManager = new EscapeGuardManager(this);
@@ -109,24 +113,7 @@ public class MCRWJailPlugin extends JavaPlugin {
     }
 
     public boolean isInsidePrison(Location loc) {
-        if (loc == null || loc.getWorld() == null) return false;
-        String prisonWorld = getConfig().getString("prison.world", "world");
-        if (!loc.getWorld().getName().equalsIgnoreCase(prisonWorld)) return false;
-
-        int minX = getConfig().getInt("prison.perimeter.min.x");
-        int minY = getConfig().getInt("prison.perimeter.min.y");
-        int minZ = getConfig().getInt("prison.perimeter.min.z");
-        int maxX = getConfig().getInt("prison.perimeter.max.x");
-        int maxY = getConfig().getInt("prison.perimeter.max.y");
-        int maxZ = getConfig().getInt("prison.perimeter.max.z");
-
-        int x = loc.getBlockX();
-        int y = loc.getBlockY();
-        int z = loc.getBlockZ();
-
-        return x >= Math.min(minX, maxX) && x <= Math.max(minX, maxX)
-                && y >= Math.min(minY, maxY) && y <= Math.max(minY, maxY)
-                && z >= Math.min(minZ, maxZ) && z <= Math.max(minZ, maxZ);
+        return prisonManager != null && prisonManager.isInsideAnyPrison(loc);
     }
 
     public static MCRWJailPlugin getInstance() { return instance; }

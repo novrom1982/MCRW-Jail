@@ -39,13 +39,13 @@ public class EscapeWorldListener implements Listener {
         PrisonerData data = plugin.getJailManager().getPrisoner(player.getUniqueId());
         if (data == null || data.isEscaped()) return;
 
-        boolean wasInside = plugin.isInsidePrison(event.getFrom());
-        boolean nowInside = plugin.isInsidePrison(event.getTo());
+        String pName = data.getPrisonName();
+        boolean wasInside = plugin.getPrisonManager().isInsidePrison(pName, event.getFrom());
+        boolean nowInside = plugin.getPrisonManager().isInsidePrison(pName, event.getTo());
 
         if (wasInside && !nowInside) {
             if (data.getType() == JailType.SIZO) {
-                // Из СИЗО побег невозможен — возвращаем назад
-                var sizo = plugin.getCellManager().getSizoLocation();
+                var sizo = plugin.getCellManager().getSizoLocation(pName);
                 if (sizo != null) player.teleport(sizo);
                 return;
             }
@@ -67,7 +67,7 @@ public class EscapeWorldListener implements Listener {
         JailCell cell = data.getCellId() > 0 ? plugin.getCellManager().getCell(data.getCellId()) : null;
         var loc = (cell != null && cell.toLocation() != null)
                 ? cell.toLocation()
-                : plugin.getCellManager().getSizoLocation();
+                : plugin.getCellManager().getSizoLocation(data.getPrisonName());
         if (loc != null) {
             event.setRespawnLocation(loc);
         }

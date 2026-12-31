@@ -2,7 +2,6 @@ package ru.mcrealworld.jail.manager;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import ru.mcrealworld.jail.MCRWJailPlugin;
@@ -43,30 +42,34 @@ public class JailManager {
         lastActivityTime.put(uuid, System.currentTimeMillis());
     }
 
-    /**
-     * Посадить игрока в тюрьму (работает как для онлайн, так и для оффлайн игроков).
-     */
     public boolean jailPlayer(UUID uuid, String playerName, long durationSeconds, String reason,
                               String jailer, JailType type, boolean noPay, boolean wipeInventory) {
+        return jailPlayer(uuid, playerName, durationSeconds, reason, jailer, "default", type, noPay, wipeInventory);
+    }
+
+    public boolean jailPlayer(UUID uuid, String playerName, long durationSeconds, String reason,
+                              String jailer, String prisonName, JailType type, boolean noPay, boolean wipeInventory) {
         if (isJailed(uuid)) return false;
 
+        String pName = (prisonName == null || prisonName.isBlank()) ? "default" : prisonName.toLowerCase();
         int cellId = -1;
         Location targetLoc;
 
         if (type == JailType.SIZO) {
-            targetLoc = plugin.getCellManager().getSizoLocation();
+            targetLoc = plugin.getCellManager().getSizoLocation(pName);
         } else {
-            Optional<JailCell> freeCell = plugin.getCellManager().allocateFreeCell(uuid);
+            Optional<JailCell> freeCell = plugin.getCellManager().allocateFreeCell(pName, uuid);
             if (freeCell.isPresent()) {
                 cellId = freeCell.get().getId();
                 targetLoc = freeCell.get().toLocation();
             } else {
-                targetLoc = plugin.getCellManager().getSizoLocation();
+                targetLoc = plugin.getCellManager().getSizoLocation(pName);
             }
         }
 
         boolean effectiveNoPay = noPay || type == JailType.BANK || type == JailType.QUEST;
         PrisonerData data = new PrisonerData(uuid, playerName, type, cellId, durationSeconds, reason, jailer, effectiveNoPay, wipeInventory);
+        data.setPrisonName(pName);
 
         Player online = Bukkit.getPlayer(uuid);
         if (online != null && online.isOnline()) {
@@ -101,10 +104,6 @@ public class JailManager {
         return true;
     }
 
-    /**
-     * Освободить игрока или снять розыск.
-     * @param teleportToExit true = вернуть на выход/предыдущую точку; false = оставить на месте (снятие розыска в полях).
-     */
     public boolean releasePlayer(UUID uuid, boolean teleportToExit) {
         PrisonerData data = prisoners.remove(uuid);
         if (data == null) return false;
@@ -129,7 +128,7 @@ public class JailManager {
                     exit = plugin.getInventoryVaultManager().deserializeLocation(data.getPreviousLocationSerialized());
                 }
                 if (exit == null) {
-                    exit = plugin.getCellManager().getReleaseLocation();
+                    exit = plugin.getCellManager().getReleaseLocation(data.getPrisonName());
                 }
                 if (exit != null) {
                     online.teleport(exit);
@@ -152,6 +151,25 @@ public class JailManager {
         return true;
     }
 
+    public boolean scheduleOfflineRelease(UUID uuid) {
+        PrisonerData data = prisoners.get(uuid);
+        if (data == null) return false;
+
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null && online.isOnline()) {
+            return releasePlayer(uuid, !data.isEscaped());
+        }
+
+        if (data.getCellId() > 0) {
+            plugin.getCellManager().releaseCell(data.getCellId());
+            data.setCellId(-1);
+        }
+        data.setRemainingSeconds(0L);
+        data.setEscaped(false);
+        plugin.getDatabaseManager().savePrisoner(data);
+        return true;
+    }
+
     public void handlePlayerJoin(Player player) {
         UUID uuid = player.getUniqueId();
         PrisonerData data = prisoners.get(uuid);
@@ -165,21 +183,19 @@ public class JailManager {
         data.setPlayerName(player.getName());
         recordActivity(uuid);
 
-        // Если игрока посадили в оффлайне — конфискуем вещи и отправляем в камеру прямо при входе
         if (data.getSavedInventoryBase64() == null && !data.isEscaped()) {
             plugin.getInventoryVaultManager().confiscate(player, data);
             Location cellLoc = data.getCellId() > 0 && plugin.getCellManager().getCell(data.getCellId()) != null
                     ? plugin.getCellManager().getCell(data.getCellId()).toLocation()
-                    : plugin.getCellManager().getSizoLocation();
+                    : plugin.getCellManager().getSizoLocation(data.getPrisonName());
             if (cellLoc != null) {
                 player.teleport(cellLoc);
             }
             plugin.getDatabaseManager().savePrisoner(data);
-        } else if (!data.isEscaped() && !plugin.isInsidePrison(player.getLocation())) {
-            // Защита от захода вне периметра, если игрок не в статусе побега
+        } else if (!data.isEscaped() && !plugin.getPrisonManager().isInsidePrison(data.getPrisonName(), player.getLocation())) {
             Location cellLoc = data.getCellId() > 0 && plugin.getCellManager().getCell(data.getCellId()) != null
                     ? plugin.getCellManager().getCell(data.getCellId()).toLocation()
-                    : plugin.getCellManager().getSizoLocation();
+                    : plugin.getCellManager().getSizoLocation(data.getPrisonName());
             if (cellLoc != null) {
                 player.teleport(cellLoc);
             }
@@ -205,8 +221,8 @@ public class JailManager {
         List<String> cmds = plugin.getConfig().getStringList(configPath);
         for (String raw : cmds) {
             String cmd = raw.replace("%player%", playerName)
-                            .replace("%reason%", reason != null ? reason : "")
-                            .replace("%time%", timeFormatted != null ? timeFormatted : "");
+                    .replace("%reason%", reason != null ? reason : "")
+                    .replace("%time%", timeFormatted != null ? timeFormatted : "");
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
         }
     }
@@ -227,7 +243,6 @@ public class JailManager {
                 Player online = Bukkit.getPlayer(uuid);
 
                 if (data.isEscaped()) {
-                    // В статусе побега тикают только волны охраны
                     plugin.getEscapeGuardManager().tickEscapee(data, online, now);
                     continue;
                 }
@@ -241,13 +256,11 @@ public class JailManager {
                     continue;
                 }
 
-                // Контроль сытости внутри камеры
                 if (foodControl) {
                     if (online.getFoodLevel() < minFood) online.setFoodLevel(minFood);
                     if (online.getFoodLevel() > maxFood) online.setFoodLevel(maxFood);
                 }
 
-                // Проверка АФК
                 long lastAct = lastActivityTime.getOrDefault(uuid, now);
                 boolean isAfk = maxAfkSec > 0 && (now - lastAct) > (maxAfkSec * 1000L);
 
@@ -277,28 +290,4 @@ public class JailManager {
             plugin.getDatabaseManager().savePrisoner(data);
         }
     }
-
-        /**
-     * Помечает оффлайн-игрока на освобождение при входе, но камеру освобождает сразу.
-     */
-    public boolean scheduleOfflineRelease(UUID uuid) {
-        PrisonerData data = prisoners.get(uuid);
-        if (data == null) return false;
-
-        Player online = Bukkit.getPlayer(uuid);
-        if (online != null && online.isOnline()) {
-            return releasePlayer(uuid, !data.isEscaped());
-        }
-
-        if (data.getCellId() > 0) {
-            plugin.getCellManager().releaseCell(data.getCellId());
-            data.setCellId(-1);
-        }
-        data.setRemainingSeconds(0L);
-        data.setEscaped(false);
-        plugin.getDatabaseManager().savePrisoner(data);
-        return true;
-    }
-
 }
-

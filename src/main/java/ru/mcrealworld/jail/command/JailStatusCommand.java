@@ -39,7 +39,7 @@ public class JailStatusCommand implements CommandExecutor {
 
             Location cellLoc = data.getCellId() > 0 && plugin.getCellManager().getCell(data.getCellId()) != null
                     ? plugin.getCellManager().getCell(data.getCellId()).toLocation()
-                    : plugin.getCellManager().getSizoLocation();
+                    : plugin.getCellManager().getSizoLocation(data.getPrisonName());
             if (cellLoc != null) {
                 player.teleport(cellLoc);
             }

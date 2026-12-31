@@ -22,6 +22,11 @@ public class JailCell {
 
     private UUID occupantUuid;
 
+    private String prisonName = "default";
+
+    public String getPrisonName() { return prisonName != null ? prisonName : "default"; }
+    public void setPrisonName(String prisonName) { this.prisonName = (prisonName != null && !prisonName.isBlank()) ? prisonName.toLowerCase() : "default"; }
+
     public JailCell(int id, String name, String worldName, double x, double y, double z, float yaw, float pitch,
                     Integer signX, Integer signY, Integer signZ, UUID occupantUuid) {
         this.id = id;

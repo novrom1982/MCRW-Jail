@@ -44,9 +44,10 @@ public class CellManager {
         return Collections.unmodifiableCollection(cellsById.values());
     }
 
-    public Optional<JailCell> allocateFreeCell(UUID prisonerUuid) {
+    public Optional<JailCell> allocateFreeCell(String prisonName, UUID prisonerUuid) {
+        String targetPrison = (prisonName == null || prisonName.isBlank()) ? "default" : prisonName.toLowerCase();
         List<JailCell> free = cellsById.values().stream()
-                .filter(c -> !c.isOccupied())
+                .filter(c -> !c.isOccupied() && c.getPrisonName().equalsIgnoreCase(targetPrison))
                 .toList();
         if (free.isEmpty()) return Optional.empty();
 
@@ -109,11 +110,19 @@ public class CellManager {
         });
     }
 
-    public Location getSizoLocation() {
+    public Location getSizoLocation(String prisonName) {
+        var prison = plugin.getPrisonManager().getPrison(prisonName);
+        if (prison != null && prison.getSizoLocation() != null) {
+            return prison.getSizoLocation();
+        }
         return readLocationFromConfig("prison.sizo-location");
     }
 
-    public Location getReleaseLocation() {
+    public Location getReleaseLocation(String prisonName) {
+        var prison = plugin.getPrisonManager().getPrison(prisonName);
+        if (prison != null && prison.getReleaseLocation() != null) {
+            return prison.getReleaseLocation();
+        }
         return readLocationFromConfig("prison.release-location");
     }
 

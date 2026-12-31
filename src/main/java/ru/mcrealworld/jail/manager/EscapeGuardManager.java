@@ -195,7 +195,7 @@ public class EscapeGuardManager {
 
         Location returnCell = data.getCellId() > 0 && plugin.getCellManager().getCell(data.getCellId()) != null
                 ? plugin.getCellManager().getCell(data.getCellId()).toLocation()
-                : plugin.getCellManager().getSizoLocation();
+                : plugin.getCellManager().getSizoLocation(data.getPrisonName());
 
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (player.isOnline()) {

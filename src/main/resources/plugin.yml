@@ -68,3 +68,6 @@ permissions:
     default: true
   mcrwjail.surrender:
     default: true
+
+libraries:
+  - com.zaxxer:HikariCP:6.2.1
