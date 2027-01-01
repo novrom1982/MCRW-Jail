@@ -137,16 +137,9 @@ public class JailCommand implements CommandExecutor, TabCompleter {
                 target.getUniqueId(), targetName, durationSeconds, reason, jailerName, prisonName, type, noPay, wipe
         );
 
-        if (ok) {
-            String timeFormatted = TimeParser.formatSeconds(durationSeconds);
-            for (Player online : Bukkit.getOnlinePlayers()) {
-                plugin.getLangManager().send(online, "jail.jailed-broadcast", Map.of(
-                        "player", targetName,
-                        "time", timeFormatted,
-                        "reason", reason
-                ));
-            }
-        }
+        plugin.getJailManager().jailPlayer(
+                target.getUniqueId(), targetName, durationSeconds, reason, jailerName, prisonName, type, noPay, wipe
+        );
         return true;
     }
 

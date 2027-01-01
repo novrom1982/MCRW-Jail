@@ -3,7 +3,7 @@ prefix: "<dark_gray>[<red>Prison</red>]</dark_gray> "
 jail:
   jailed-target: "<red>You have been jailed for <yellow><time></yellow>. Reason: <white><reason></white></red>"
   jailed-sizo: "<dark_red>You have been placed in maximum-security solitary confinement for <yellow><time></yellow>. Reason: <white><reason></white></dark_red>"
-  jailed-broadcast: "<red>Player <yellow><player></yellow> was jailed for <white><time></white> (<gray><reason></gray>).</red>"
+  jailed-broadcast: "<red>Player <yellow><player></yellow> was jailed by <white><jailer></white> for <white><time></white>. Reason: <gray><reason></gray></red>"
   released-target: "<green>Your sentence has expired! You have been released and your items returned.</green>"
   released-wiped: "<yellow>Your sentence has expired! You have been released (items confiscated permanently).</yellow>"
   released-admin: "<green>You released player <yellow><player></yellow>.</green>"

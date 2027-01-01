@@ -3,7 +3,7 @@ prefix: "<dark_gray>[<red>Тюрьма</red>]</dark_gray> "
 jail:
   jailed-target: "<red>Вы заключены под стражу на <yellow><time></yellow>. Причина: <white><reason></white></red>"
   jailed-sizo: "<dark_red>Вы помещены в СИЗО строгого режима на <yellow><time></yellow>. Причина: <white><reason></white></dark_red>"
-  jailed-broadcast: "<red>Игрок <yellow><player></yellow> посажен в тюрьму на <white><time></white> (<gray><reason></gray>).</red>"
+  jailed-broadcast: "<red>Игрок <yellow><player></yellow> посажен в тюрьму (<white><jailer></white>) на <white><time></white>. Причина: <gray><reason></gray></red>"
   released-target: "<green>Ваш срок истёк! Вы освобождены, изъятые вещи возвращены.</green>"
   released-wiped: "<yellow>Ваш срок истёк! Вы освобождены (вещи изъяты без возврата по решению администрации).</yellow>"
   released-admin: "<green>Вы освободили игрока <yellow><player></yellow>.</green>"

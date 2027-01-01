@@ -105,6 +105,16 @@ public class JailManager {
         plugin.getDatabaseManager().savePrisoner(data);
         plugin.getDatabaseManager().insertRecord(uuid, playerName, jailer, reason, durationSeconds, type);
 
+        String timeFormatted = TimeParser.formatSeconds(durationSeconds);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            plugin.getLangManager().send(onlinePlayer, "jail.jailed-broadcast", Map.of(
+                    "player", playerName,
+                    "jailer", jailer,
+                    "time", timeFormatted,
+                    "reason", reason
+            ));
+        }
+
         runEventCommands("event-commands.on-jail", playerName, reason, TimeParser.formatSeconds(durationSeconds));
         return true;
     }

@@ -5,6 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import ru.mcrealworld.jail.command.*;
+import ru.mcrealworld.jail.listener.ConfiscateChestListener;
 import ru.mcrealworld.jail.listener.EscapeWorldListener;
 import ru.mcrealworld.jail.listener.PrisonerRestrictionListener;
 import ru.mcrealworld.jail.manager.*;
@@ -55,6 +56,7 @@ public class MCRWJailPlugin extends JavaPlugin {
         registerCommands();
         getServer().getPluginManager().registerEvents(new PrisonerRestrictionListener(this), this);
         getServer().getPluginManager().registerEvents(new EscapeWorldListener(this), this);
+        getServer().getPluginManager().registerEvents(new ConfiscateChestListener(this), this);
 
         getLogger().info("MCRW-Jail успешно запущен!");
     }

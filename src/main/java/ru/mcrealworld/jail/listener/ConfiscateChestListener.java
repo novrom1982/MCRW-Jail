@@ -45,7 +45,7 @@ public class ConfiscateChestListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)
     public void onChestInteract(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Block clicked = event.getClickedBlock();
@@ -55,13 +55,11 @@ public class ConfiscateChestListener implements Listener {
         Player player = event.getPlayer();
         if (!plugin.isInsidePrison(clicked.getLocation())) return;
 
-        // 1. Сначала проверяем, не открывает ли сундук администратор/создатель тюрьмы (mcrwjail.create)
+        // 1. Доступ администратора/создателя тюрьмы (mcrwjail.create) к занятому сундуку
         if (player.hasPermission("mcrwjail.create")) {
             for (JailCell cell : plugin.getCellManager().getAllCells()) {
                 if (!cell.isOccupied()) continue;
-                boolean matches = cell.isChestAt(clicked.getX(), clicked.getY(), clicked.getZ())
-                        || hasCellSignAttached(clicked, cell);
-                if (matches) {
+                if (matchesCellChest(clicked, cell)) {
                     PrisonerData targetData = plugin.getJailManager().getPrisoner(cell.getOccupantUuid());
                     if (targetData != null) {
                         event.setCancelled(true);
@@ -72,21 +70,25 @@ public class ConfiscateChestListener implements Listener {
             }
         }
 
-        // 2. Иначе проверяем доступ самого заключённого к своему сундуку
+        // 2. Доступ самого заключённого к своему сундуку
         PrisonerData data = plugin.getJailManager().getPrisoner(player.getUniqueId());
         if (data == null || data.getCellId() <= 0) return;
 
         JailCell cell = plugin.getCellManager().getCell(data.getCellId());
-        if (cell == null) return;
-
-        boolean matchesCell = cell.isChestAt(clicked.getX(), clicked.getY(), clicked.getZ())
-                || hasCellSignAttached(clicked, cell);
-
-        if (!matchesCell) return;
+        if (cell == null || !matchesCellChest(clicked, cell)) return;
 
         event.setCancelled(true);
         openVirtualConfiscate(player, data, cell);
     }
+
+    private boolean matchesCellChest(Block clicked, JailCell cell) {
+        if (cell.hasChest()) {
+            Block saved = clicked.getWorld().getBlockAt(cell.getChestX(), cell.getChestY(), cell.getChestZ());
+            if (isSameChest(clicked, saved)) return true;
+        }
+        return hasCellSignAttached(clicked, cell);
+    }
+
 
     private boolean hasCellSignAttached(Block chestBlock, JailCell cell) {
         for (int[] s : cell.getSigns()) {

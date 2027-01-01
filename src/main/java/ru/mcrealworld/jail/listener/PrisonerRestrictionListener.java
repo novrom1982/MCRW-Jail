@@ -106,6 +106,12 @@ public class PrisonerRestrictionListener implements Listener {
         Player player = event.getPlayer();
         if (player.hasPermission("mcrwjail.bypass")) return;
 
+        // Системные телепорты самого плагина (посадка в камеру, возврат при побеге) всегда пропускаем
+        if (event.getCause() == PlayerTeleportEvent.TeleportCause.PLUGIN
+                || event.getCause() == PlayerTeleportEvent.TeleportCause.UNKNOWN) {
+            return;
+        }
+
         boolean fromInside = plugin.isInsidePrison(event.getFrom());
         boolean toInside = plugin.isInsidePrison(event.getTo());
 
@@ -122,10 +128,7 @@ public class PrisonerRestrictionListener implements Listener {
 
         PrisonerData data = plugin.getJailManager().getPrisoner(player.getUniqueId());
         if (data != null && !data.isEscaped() && fromInside && !toInside) {
-            if (event.getCause() != PlayerTeleportEvent.TeleportCause.PLUGIN
-                    && event.getCause() != PlayerTeleportEvent.TeleportCause.UNKNOWN) {
-                event.setCancelled(true);
-            }
+            event.setCancelled(true);
         }
     }
 
