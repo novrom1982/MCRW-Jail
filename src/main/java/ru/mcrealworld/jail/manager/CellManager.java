@@ -107,11 +107,13 @@ public class CellManager {
         if (locs.isEmpty()) return;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
+            List<String> emptyLines = plugin.getConfig().getStringList("cell-sign.empty-lines");
             for (Location loc : locs) {
                 if (!(loc.getBlock().getState() instanceof Sign sign)) continue;
                 SignSide front = sign.getSide(Side.FRONT);
                 for (int i = 0; i < 4; i++) {
-                    front.line(i, Component.empty());
+                    String raw = i < emptyLines.size() ? emptyLines.get(i) : "";
+                    front.line(i, raw.isEmpty() ? Component.empty() : legacy.deserialize(raw));
                 }
                 sign.update(true, false);
             }

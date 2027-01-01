@@ -10,6 +10,7 @@ import ru.mcrealworld.jail.listener.PrisonerRestrictionListener;
 import ru.mcrealworld.jail.manager.*;
 import ru.mcrealworld.jail.storage.DatabaseManager;
 import ru.mcrealworld.jail.util.LangManager;
+import ru.mcrealworld.jail.manager.InventoryVaultManager;
 
 public class MCRWJailPlugin extends JavaPlugin {
 

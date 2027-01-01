@@ -163,6 +163,9 @@ public class DatabaseManager {
             try {
                 st.executeUpdate("ALTER TABLE " + prefix + "cells ADD COLUMN signs TEXT NULL");
             } catch (SQLException ignored) {}
+            try {
+                st.executeUpdate("ALTER TABLE " + prefix + "cells ADD COLUMN chest_x INT NULL, ADD COLUMN chest_y INT NULL, ADD COLUMN chest_z INT NULL");
+            } catch (SQLException ignored) {}
         }
     }
     public List<Prison> loadAllPrisons() {
@@ -269,6 +272,9 @@ public class DatabaseManager {
                 cell.setPrisonName(rs.getString("prison_name"));
                 list.add(cell);
                 cell.loadSignsFromString(rs.getString("signs"));
+                if (rs.getObject("chest_x") != null) {
+                    cell.setChest(rs.getInt("chest_x"), rs.getInt("chest_y"), rs.getInt("chest_z"));
+                }
             }
         } catch (SQLException e) {
             plugin.getLogger().severe("Ошибка загрузки камер: " + e.getMessage());
@@ -278,12 +284,13 @@ public class DatabaseManager {
 
     public void saveCell(JailCell cell) {
         String sql = """
-            INSERT INTO %scells (prison_name, name, world, x, y, z, yaw, pitch, sign_x, sign_y, sign_z, signs, occupant_uuid)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO %scells (prison_name, name, world, x, y, z, yaw, pitch, sign_x, sign_y, sign_z, signs, chest_x, chest_y, chest_z, occupant_uuid)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
             prison_name=VALUES(prison_name), world=VALUES(world), x=VALUES(x), y=VALUES(y), z=VALUES(z),
             yaw=VALUES(yaw), pitch=VALUES(pitch), sign_x=VALUES(sign_x), sign_y=VALUES(sign_y),
-            sign_z=VALUES(sign_z), signs=VALUES(signs), occupant_uuid=VALUES(occupant_uuid)
+            sign_z=VALUES(sign_z), signs=VALUES(signs), chest_x=VALUES(chest_x), chest_y=VALUES(chest_y),
+            chest_z=VALUES(chest_z), occupant_uuid=VALUES(occupant_uuid)
         """.formatted(prefix);
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, cell.getPrisonName());
@@ -305,7 +312,16 @@ public class DatabaseManager {
                 ps.setNull(11, Types.INTEGER);
             }
             ps.setString(12, cell.serializeSigns());
-            ps.setString(13, cell.getOccupantUuid() != null ? cell.getOccupantUuid().toString() : null);
+            if (cell.hasChest()) {
+                ps.setInt(13, cell.getChestX());
+                ps.setInt(14, cell.getChestY());
+                ps.setInt(15, cell.getChestZ());
+            } else {
+                ps.setNull(13, Types.INTEGER);
+                ps.setNull(14, Types.INTEGER);
+                ps.setNull(15, Types.INTEGER);
+            }
+            ps.setString(16, cell.getOccupantUuid() != null ? cell.getOccupantUuid().toString() : null);
             ps.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().severe("Ошибка сохранения камеры " + cell.getName() + ": " + e.getMessage());

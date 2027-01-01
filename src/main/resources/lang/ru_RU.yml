@@ -81,3 +81,6 @@ admin:
   cell-not-found: "<red>Камера <yellow><cell></yellow> не найдена!</red>"
   not-a-sign: "<red>Посмотрите на табличку (не далее 5 блоков).</red>"
   sign-added: "<green>Табличка привязана к камере <yellow><cell></yellow> (всего табличек: <white><total></white>).</green>"
+  setchest-usage: "<yellow>Использование: <white>/jailadmin setchest <имя_камеры></white> (глядя на сундук)</yellow>"
+  not-a-chest: "<red>Посмотрите на сундук (не далее 5 блоков).</red>"
+  chest-set: "<green>Сундук конфиската привязан к камере <yellow><cell></yellow>.</green>"

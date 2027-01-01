@@ -19,6 +19,25 @@ public class JailCell {
     private final double z;
     private final float yaw;
     private final float pitch;
+    private Integer chestX;
+    private Integer chestY;
+    private Integer chestZ;
+
+    public Integer getChestX() { return chestX; }
+    public Integer getChestY() { return chestY; }
+    public Integer getChestZ() { return chestZ; }
+    public boolean hasChest() { return chestX != null && chestY != null && chestZ != null; }
+
+    public void setChest(Integer cx, Integer cy, Integer cz) {
+        this.chestX = cx;
+        this.chestY = cy;
+        this.chestZ = cz;
+    }
+
+    public boolean isChestAt(int x, int y, int z) {
+        return hasChest() && chestX == x && chestY == y && chestZ == z;
+    }
+
 
     private final List<int[]> signs = new ArrayList<>();
     private UUID occupantUuid;

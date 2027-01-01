@@ -223,6 +223,27 @@ public class JailAdminCommand implements CommandExecutor, TabCompleter {
                         "total", String.valueOf(cell.getSigns().size())
                 ));
             }
+            case "setchest" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
+                if (!(sender instanceof Player player)) return true;
+                if (args.length < 2) {
+                    plugin.getLangManager().send(sender, "admin.setchest-usage");
+                    return true;
+                }
+                JailCell cell = plugin.getCellManager().getCellByName(args[1]);
+                if (cell == null) {
+                    plugin.getLangManager().send(sender, "admin.cell-not-found", Map.of("cell", args[1]));
+                    return true;
+                }
+                Block target = player.getTargetBlockExact(5);
+                if (target == null || (target.getType() != org.bukkit.Material.CHEST && target.getType() != org.bukkit.Material.TRAPPED_CHEST)) {
+                    plugin.getLangManager().send(sender, "admin.not-a-chest");
+                    return true;
+                }
+                cell.setChest(target.getX(), target.getY(), target.getZ());
+                plugin.getDatabaseManager().saveCell(cell);
+                plugin.getLangManager().send(sender, "admin.chest-set", Map.of("cell", cell.getName()));
+            }
             default -> plugin.getLangManager().send(sender, "admin.unknown-subcommand");
         }
         return true;
@@ -246,7 +267,7 @@ public class JailAdminCommand implements CommandExecutor, TabCompleter {
                 subs.addAll(List.of("reload", "listprisons", "setreward", "refillrewards"));
             }
             if (sender.hasPermission("mcrwjail.create")) {
-                subs.addAll(List.of("pos1", "pos2", "createprison", "addcell", "setsizo", "setrelease"));
+                subs.addAll(List.of("pos1", "pos2", "createprison", "addcell", "addsign", "setchest", "setsizo", "setrelease"));
             }
             return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
@@ -261,7 +282,7 @@ public class JailAdminCommand implements CommandExecutor, TabCompleter {
                         .filter(n -> n.startsWith(args[1].toLowerCase()))
                         .toList();
             }
-            if (sub.equals("addsign")) {
+            if (sub.equals("addsign") || sub.equals("setchest")) {
                 return plugin.getCellManager().getAllCells().stream()
                         .map(JailCell::getName)
                         .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))
