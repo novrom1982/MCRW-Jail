@@ -69,61 +69,64 @@ public class CellManager {
         clearCellSign(cell);
     }
 
+    public JailCell getCellByName(String name) {
+        if (name == null) return null;
+        for (JailCell c : cellsById.values()) {
+            if (c.getName().equalsIgnoreCase(name)) return c;
+        }
+        return null;
+    }
+
     public void updateCellSign(JailCell cell, PrisonerData data) {
-        if (cell == null || !cell.hasSign() || !plugin.getConfig().getBoolean("cell-sign.enabled", true)) return;
-        Location loc = cell.toSignLocation();
-        if (loc == null) return;
+        if (cell == null || !cell.hasSigns() || !plugin.getConfig().getBoolean("cell-sign.enabled", true)) return;
+        List<Location> locs = cell.toSignLocations();
+        if (locs.isEmpty()) return;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
-            Block block = loc.getBlock();
-            if (!(block.getState() instanceof Sign sign)) return;
-
             List<String> lines = plugin.getConfig().getStringList("cell-sign.lines");
-            SignSide front = sign.getSide(Side.FRONT);
             String timeStr = TimeParser.formatSeconds(data.getRemainingSeconds());
 
-            for (int i = 0; i < 4; i++) {
-                String raw = i < lines.size() ? lines.get(i) : "";
-                raw = raw.replace("%player%", data.getPlayerName())
-                         .replace("%time%", timeStr)
-                         .replace("%reason%", data.getReason())
-                         .replace("%cell%", cell.getName());
-                front.line(i, legacy.deserialize(raw));
+            for (Location loc : locs) {
+                if (!(loc.getBlock().getState() instanceof Sign sign)) continue;
+                SignSide front = sign.getSide(Side.FRONT);
+                for (int i = 0; i < 4; i++) {
+                    String raw = i < lines.size() ? lines.get(i) : "";
+                    raw = raw.replace("%player%", data.getPlayerName())
+                            .replace("%time%", timeStr)
+                            .replace("%reason%", data.getReason())
+                            .replace("%cell%", cell.getName());
+                    front.line(i, legacy.deserialize(raw));
+                }
+                sign.update(true, false);
             }
-            sign.update(true, false);
         });
     }
 
     public void clearCellSign(JailCell cell) {
-        if (cell == null || !cell.hasSign()) return;
-        Location loc = cell.toSignLocation();
-        if (loc == null) return;
+        if (cell == null || !cell.hasSigns()) return;
+        List<Location> locs = cell.toSignLocations();
+        if (locs.isEmpty()) return;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
-            Block block = loc.getBlock();
-            if (!(block.getState() instanceof Sign sign)) return;
-            SignSide front = sign.getSide(Side.FRONT);
-            for (int i = 0; i < 4; i++) {
-                front.line(i, Component.empty());
+            for (Location loc : locs) {
+                if (!(loc.getBlock().getState() instanceof Sign sign)) continue;
+                SignSide front = sign.getSide(Side.FRONT);
+                for (int i = 0; i < 4; i++) {
+                    front.line(i, Component.empty());
+                }
+                sign.update(true, false);
             }
-            sign.update(true, false);
         });
     }
 
     public Location getSizoLocation(String prisonName) {
         var prison = plugin.getPrisonManager().getPrison(prisonName);
-        if (prison != null && prison.getSizoLocation() != null) {
-            return prison.getSizoLocation();
-        }
-        return readLocationFromConfig("prison.sizo-location");
+        return prison != null ? prison.getSizoLocation() : null;
     }
 
     public Location getReleaseLocation(String prisonName) {
         var prison = plugin.getPrisonManager().getPrison(prisonName);
-        if (prison != null && prison.getReleaseLocation() != null) {
-            return prison.getReleaseLocation();
-        }
-        return readLocationFromConfig("prison.release-location");
+        return prison != null ? prison.getReleaseLocation() : null;
     }
 
     private Location readLocationFromConfig(String path) {

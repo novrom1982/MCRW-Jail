@@ -38,7 +38,9 @@ public final class MCRWJailAPI {
     }
 
     public static boolean jailPlayer(UUID uuid, long durationSeconds, String reason, String jailer, JailType type, boolean noPay) {
-        return jailPlayer(uuid, durationSeconds, reason, jailer, "default", type, noPay);
+        MCRWJailPlugin plugin = MCRWJailPlugin.getInstance();
+        if (plugin == null) return false;
+        return jailPlayer(uuid, durationSeconds, reason, jailer, plugin.getPrisonManager().getDefaultPrisonName(), type, noPay);
     }
 
     public static boolean jailPlayer(UUID uuid, long durationSeconds, String reason, String jailer, String prisonName, JailType type, boolean noPay) {

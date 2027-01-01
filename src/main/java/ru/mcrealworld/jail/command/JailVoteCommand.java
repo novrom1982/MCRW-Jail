@@ -34,6 +34,20 @@ public class JailVoteCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (args[0].equalsIgnoreCase("no") || args[0].equalsIgnoreCase("нет")) {
+            if (!plugin.getVoteManager().isVoteActive()) {
+                player.sendMessage("§eСейчас нет активного голосования.");
+                return true;
+            }
+            plugin.getVoteManager().castNoVote(player);
+            return true;
+        }
+
+        if (!player.hasPermission("mcrwjail.vote.start")) {
+            plugin.getLangManager().send(player, "admin.no-permission");
+            return true;
+        }
+
         Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null) {
             player.sendMessage("§cИгрок не в сети.");
@@ -53,7 +67,10 @@ public class JailVoteCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             if (plugin.getVoteManager().isVoteActive()) {
-                return List.of("yes");
+                return List.of("yes", "no");
+            }
+            if (!sender.hasPermission("mcrwjail.vote.start")) {
+                return List.of();
             }
             return Bukkit.getOnlinePlayers().stream()
                     .map(Player::getName)

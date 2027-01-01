@@ -43,8 +43,8 @@ public class EscapeGuardManager {
         plugin.getDatabaseManager().savePrisoner(data);
 
         // Восполняем наградные бочки в комнатах мобов для следующих беглецов
-        if (plugin.getConfig().getBoolean("reward-barrels.refill-on-escape", true)) {
-            plugin.getRewardBarrelManager().refillAllBarrels();
+        if (plugin.getConfig().getBoolean("reward-containers.refill-on-escape", true)) {
+            plugin.getRewardContainerManager().refillAllContainers();
         }
 
         plugin.getLangManager().send(player, "escape.escaped-target");

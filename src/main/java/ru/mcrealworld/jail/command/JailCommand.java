@@ -54,7 +54,7 @@ public class JailCommand implements CommandExecutor, TabCompleter {
         long durationSeconds = 0L;
         boolean noPay = false;
         boolean wipe = false;
-        String prisonName = "default";
+        String prisonName = plugin.getPrisonManager().getDefaultPrisonName();
         JailType type = JailType.RULE;
         List<String> reasonTokens = new ArrayList<>();
 

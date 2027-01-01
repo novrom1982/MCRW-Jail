@@ -9,7 +9,6 @@ import ru.mcrealworld.jail.listener.EscapeWorldListener;
 import ru.mcrealworld.jail.listener.PrisonerRestrictionListener;
 import ru.mcrealworld.jail.manager.*;
 import ru.mcrealworld.jail.storage.DatabaseManager;
-import ru.mcrealworld.jail.storage.LegacyImporter;
 import ru.mcrealworld.jail.util.LangManager;
 
 public class MCRWJailPlugin extends JavaPlugin {
@@ -18,18 +17,15 @@ public class MCRWJailPlugin extends JavaPlugin {
 
     private LangManager langManager;
     private DatabaseManager databaseManager;
-    private LegacyImporter legacyImporter;
+    private PrisonManager prisonManager;
     private CellManager cellManager;
     private InventoryVaultManager inventoryVaultManager;
-    private RewardBarrelManager rewardBarrelManager;
+    private RewardContainerManager rewardContainerManager;
     private EscapeGuardManager escapeGuardManager;
     private JailManager jailManager;
     private VoteManager voteManager;
     private QuestChatManager questChatManager;
     private Economy economy;
-    private PrisonManager prisonManager;
-
-    public PrisonManager getPrisonManager() { return prisonManager; }
 
     @Override
     public void onEnable() {
@@ -46,11 +42,10 @@ public class MCRWJailPlugin extends JavaPlugin {
 
         setupEconomy();
 
-        this.legacyImporter = new LegacyImporter(this);
         this.inventoryVaultManager = new InventoryVaultManager(this);
         this.prisonManager = new PrisonManager(this);
         this.cellManager = new CellManager(this);
-        this.rewardBarrelManager = new RewardBarrelManager(this);
+        this.rewardContainerManager = new RewardContainerManager(this);
         this.escapeGuardManager = new EscapeGuardManager(this);
         this.jailManager = new JailManager(this);
         this.voteManager = new VoteManager(this);
@@ -119,10 +114,10 @@ public class MCRWJailPlugin extends JavaPlugin {
     public static MCRWJailPlugin getInstance() { return instance; }
     public LangManager getLangManager() { return langManager; }
     public DatabaseManager getDatabaseManager() { return databaseManager; }
-    public LegacyImporter getLegacyImporter() { return legacyImporter; }
+    public PrisonManager getPrisonManager() { return prisonManager; }
     public CellManager getCellManager() { return cellManager; }
     public InventoryVaultManager getInventoryVaultManager() { return inventoryVaultManager; }
-    public RewardBarrelManager getRewardBarrelManager() { return rewardBarrelManager; }
+    public RewardContainerManager getRewardContainerManager() { return rewardContainerManager; }
     public EscapeGuardManager getEscapeGuardManager() { return escapeGuardManager; }
     public JailManager getJailManager() { return jailManager; }
     public VoteManager getVoteManager() { return voteManager; }

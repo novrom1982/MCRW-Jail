@@ -9,39 +9,9 @@ database:
   pool-size: 5
   table-prefix: "mcrw_jail_"
 
-# Разовый импорт камер, СИЗО и истории из старой базы Jail (/jailadmin importlegacy)
-legacy-import:
-  enabled: true
-  host: "localhost"
-  port: 3306
-  database: "jail"
-  username: "root"
-  password: ""
-  table-prefix: "j3_"
-  import-records: true
-
 prison:
-  world: "world"
-  # Кубоид периметра тюрьмы (совпадает с WG-регионом prison; выход наружу = побег)
-  perimeter:
-    min: { x: -312, y: -64, z: -588 }
-    max: { x: -241, y: 319, z: -506 }
-  # Точка освобождения на поверхности у входа
-  release-location:
-    world: "world"
-    x: -275.46
-    y: 65.0
-    z: -499.27
-    yaw: 0.0
-    pitch: 0.0
-  # Камера СИЗО (строгий режим без возможности побега, в т.ч. для /jailvote)
-  sizo-location:
-    world: "world"
-    x: -275.59
-    y: 58.0
-    z: -564.52
-    yaw: 0.0
-    pitch: 0.0
+  # Название тюрьмы по умолчанию, если в команде /jail или в квесте не указано другое
+  default-prison: "default"
   # Возвращать игрока на его исходную позицию до ареста при честном освобождении
   return-to-previous-location: true
   # Случайный выбор камеры (false = по порядку номеров)
@@ -187,7 +157,7 @@ escape-and-guards:
         count: 1
 
 # Автовосполнение наградных бочек в комнатах ведьм/скелетов/зомби при успешном побеге
-reward-barrels:
+reward-containers:
   refill-on-escape: true
 
 # Табличка на камере (4 строки)
@@ -202,13 +172,14 @@ cell-sign:
 # Консольные команды на ключевые события (%player%, %reason%, %time%)
 event-commands:
   on-jail:
-    - "lp user %player% meta setsuffix 10 \"&4 [Арестант]\""
-    - "lp user %player% permission set backpack.use false"
-    - "dbroadcast primary \"# &c&lТюрьма MCRealWorld\\nИгрок **%player%** заключён под стражу на **%time%**. Причина: **%reason%**\""
+    - 'lp user %player% meta setsuffix 10 "&4 [Арестант]"'
+    - 'lp user %player% permission set backpack.use false'
+    - 'dbroadcast primary "# Тюрьма MCRealWorld\nИгрок **%player%** заключён под стражу на **%time%**. Причина: **%reason%**"'
   on-escape:
-    - "lp user %player% meta removesuffix 10"
-    - "lp user %player% meta setsuffix 10 \"&c [Беглец]\""
-    - "dbroadcast primary \"# &6&lПобег из тюрьмы!\\nЗаключённый **%player%** сбежал через канализацию и объявлен в розыск!\""
+    - 'lp user %player% meta removesuffix 10'
+    - 'lp user %player% meta setsuffix 10 "&c [Беглец]"'
+    - 'dbroadcast primary "# Побег из тюрьмы!\nЗаключённый **%player%** сбежал через канализацию и объявлен в розыск!"'
+
   on-wanted-clear:
     - "lp user %player% meta removesuffix 10"
     - "lp user %player% permission unset backpack.use"

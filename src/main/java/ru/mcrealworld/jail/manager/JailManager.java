@@ -44,14 +44,19 @@ public class JailManager {
 
     public boolean jailPlayer(UUID uuid, String playerName, long durationSeconds, String reason,
                               String jailer, JailType type, boolean noPay, boolean wipeInventory) {
-        return jailPlayer(uuid, playerName, durationSeconds, reason, jailer, "default", type, noPay, wipeInventory);
+        return jailPlayer(uuid, playerName, durationSeconds, reason, jailer,
+                plugin.getPrisonManager().getDefaultPrisonName(), type, noPay, wipeInventory);
     }
 
     public boolean jailPlayer(UUID uuid, String playerName, long durationSeconds, String reason,
                               String jailer, String prisonName, JailType type, boolean noPay, boolean wipeInventory) {
         if (isJailed(uuid)) return false;
 
-        String pName = (prisonName == null || prisonName.isBlank()) ? "default" : prisonName.toLowerCase();
+        String pName = (prisonName == null || prisonName.isBlank())
+                ? plugin.getPrisonManager().getDefaultPrisonName()
+                : prisonName.toLowerCase();
+        if (!plugin.getPrisonManager().exists(pName)) return false;
+
         int cellId = -1;
         Location targetLoc;
 

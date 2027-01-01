@@ -1,9 +1,8 @@
 package ru.mcrealworld.jail.command;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.block.Sign;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -14,10 +13,7 @@ import ru.mcrealworld.jail.MCRWJailPlugin;
 import ru.mcrealworld.jail.model.JailCell;
 import ru.mcrealworld.jail.model.Prison;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public class JailAdminCommand implements CommandExecutor, TabCompleter {
 
@@ -31,71 +27,84 @@ public class JailAdminCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("mcrwjail.admin")) {
-            sender.sendMessage("§cНет прав.");
+        if (!sender.hasPermission("mcrwjail.admin") && !sender.hasPermission("mcrwjail.create")) {
+            plugin.getLangManager().send(sender, "admin.no-permission");
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§eПодкоманды: §freload, importlegacy, setbarrel, refillbarrels, pos1, pos2, createprison, addcell, setsizo, setrelease, listprisons");
+            plugin.getLangManager().send(sender, "admin.usage");
             return true;
         }
 
-        switch (args[0].toLowerCase()) {
+        String sub = args[0].toLowerCase();
+        switch (sub) {
             case "reload" -> {
+                if (!checkPerm(sender, "mcrwjail.admin")) return true;
                 plugin.reloadConfig();
                 plugin.getLangManager().reload();
                 plugin.getPrisonManager().reloadPrisons();
                 plugin.getCellManager().reloadCells();
-                sender.sendMessage("§aКонфигурация, языковые файлы, тюрьмы и камеры MCRW-Jail перезагружены.");
+                plugin.getLangManager().send(sender, "admin.reloaded");
             }
-            case "importlegacy" -> {
-                sender.sendMessage("§eЗапуск импорта из старой базы данных...");
-                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                    String result = plugin.getLegacyImporter().importFromLegacy();
-                    sender.sendMessage("§a" + result);
-                });
-            }
-            case "setbarrel" -> {
+            case "setreward" -> {
+                if (!checkPerm(sender, "mcrwjail.admin")) return true;
                 if (!(sender instanceof Player player)) return true;
                 if (args.length < 2) {
-                    sender.sendMessage("§eУкажите имя бочки: §f/jailadmin setbarrel <witch|skeleton|zombie>");
+                    plugin.getLangManager().send(sender, "admin.setreward-usage");
                     return true;
                 }
                 Block target = player.getTargetBlockExact(5);
-                if (target == null || !(target.getState() instanceof Barrel barrel)) {
-                    sender.sendMessage("§cПосмотрите на бочку (не далее 5 блоков) и повторите команду.");
+                if (target == null || !(target.getState() instanceof Container container)) {
+                    plugin.getLangManager().send(sender, "admin.not-a-container");
                     return true;
                 }
-                if (plugin.getRewardBarrelManager().saveBarrelTemplate(args[1], barrel)) {
-                    sender.sendMessage("§aШаблон наградной бочки §e" + args[1] + " §aсохранён!");
+                if (plugin.getRewardContainerManager().saveContainerTemplate(args[1], container)) {
+                    plugin.getLangManager().send(sender, "admin.reward-saved", Map.of("name", args[1]));
                 } else {
-                    sender.sendMessage("§cОшибка сохранения шаблона бочки.");
+                    plugin.getLangManager().send(sender, "admin.reward-save-error");
                 }
             }
-            case "refillbarrels" -> {
-                int count = plugin.getRewardBarrelManager().refillAllBarrels();
-                sender.sendMessage("§aВосполнено наградных бочек: §e" + count);
+            case "refillrewards" -> {
+                if (!checkPerm(sender, "mcrwjail.admin")) return true;
+                int count = plugin.getRewardContainerManager().refillAllContainers();
+                plugin.getLangManager().send(sender, "admin.rewards-refilled", Map.of("count", String.valueOf(count)));
+            }
+            case "listprisons" -> {
+                if (!checkPerm(sender, "mcrwjail.admin")) return true;
+                plugin.getLangManager().send(sender, "admin.prisons-header");
+                for (Prison p : plugin.getPrisonManager().getAllPrisons()) {
+                    long cellsCount = plugin.getCellManager().getAllCells().stream()
+                            .filter(c -> c.getPrisonName().equalsIgnoreCase(p.getName())).count();
+                    plugin.getLangManager().send(sender, "admin.prisons-item", Map.of(
+                            "name", p.getName(),
+                            "world", p.getWorldName(),
+                            "cells", String.valueOf(cellsCount)
+                    ));
+                }
             }
             case "pos1" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
                 if (!(sender instanceof Player player)) return true;
                 pos1Map.put(player.getUniqueId(), player.getLocation());
-                sender.sendMessage("§aТочка §ePOS1 §aустановлена: §f" + formatBlockLoc(player.getLocation()));
+                plugin.getLangManager().send(sender, "admin.pos1-set", Map.of("loc", formatBlockLoc(player.getLocation())));
             }
             case "pos2" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
                 if (!(sender instanceof Player player)) return true;
                 pos2Map.put(player.getUniqueId(), player.getLocation());
-                sender.sendMessage("§aТочка §ePOS2 §aустановлена: §f" + formatBlockLoc(player.getLocation()));
+                plugin.getLangManager().send(sender, "admin.pos2-set", Map.of("loc", formatBlockLoc(player.getLocation())));
             }
             case "createprison" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
                 if (!(sender instanceof Player player)) return true;
                 if (args.length < 2) {
-                    sender.sendMessage("§eИспользование: §f/jailadmin createprison <название>");
+                    plugin.getLangManager().send(sender, "admin.createprison-usage");
                     return true;
                 }
                 Location p1 = pos1Map.get(player.getUniqueId());
                 Location p2 = pos2Map.get(player.getUniqueId());
                 if (p1 == null || p2 == null || !p1.getWorld().equals(p2.getWorld())) {
-                    sender.sendMessage("§cСначала задайте обе точки периметра в одном мире: §e/jailadmin pos1 §cи §e/jailadmin pos2");
+                    plugin.getLangManager().send(sender, "admin.selection-missing");
                     return true;
                 }
                 String pName = args[1].toLowerCase();
@@ -110,23 +119,23 @@ public class JailAdminCommand implements CommandExecutor, TabCompleter {
                         Math.max(p1.getBlockZ(), p2.getBlockZ())
                 );
                 plugin.getPrisonManager().registerOrUpdatePrison(prison);
-                sender.sendMessage("§aТюрьма §e" + pName + " §aсоздана/обновлена! Теперь задайте точки §fsetsizo " + pName + "§a, §fsetrelease " + pName + " §aи камеры §faddcell " + pName + " <имя>§a.");
+                plugin.getLangManager().send(sender, "admin.prison-created", Map.of("name", pName));
             }
             case "addcell" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
                 if (!(sender instanceof Player player)) return true;
                 if (args.length < 3) {
-                    sender.sendMessage("§eИспользование: §f/jailadmin addcell <тюрьма> <имя_камеры>");
+                    plugin.getLangManager().send(sender, "admin.addcell-usage");
                     return true;
                 }
                 String pName = args[1].toLowerCase();
                 if (!plugin.getPrisonManager().exists(pName)) {
-                    sender.sendMessage("§cТюрьма §e" + pName + " §cне найдена.");
+                    plugin.getLangManager().send(sender, "admin.prison-not-found", Map.of("name", pName));
                     return true;
                 }
                 String cellName = args[2];
                 Location loc = player.getLocation();
 
-                // Авто-поиск таблички в радиусе 3 блоков от игрока для привязки к камере
                 Integer sx = null, sy = null, sz = null;
                 Block eyeTarget = player.getTargetBlockExact(5);
                 if (eyeTarget != null && eyeTarget.getState() instanceof Sign) {
@@ -156,83 +165,106 @@ public class JailAdminCommand implements CommandExecutor, TabCompleter {
                 plugin.getDatabaseManager().saveCell(cell);
                 plugin.getCellManager().reloadCells();
 
-                String signInfo = (sx != null) ? " §7(табличка привязана: " + sx + "," + sy + "," + sz + ")" : " §7(без таблички)";
-                sender.sendMessage("§aКамера §e" + cellName + " §aдобавлена в тюрьму §e" + pName + "§a!" + signInfo);
+                if (sx != null) {
+                    plugin.getLangManager().send(sender, "admin.cell-added-with-sign", Map.of(
+                            "cell", cellName, "prison", pName, "sign", sx + "," + sy + "," + sz
+                    ));
+                } else {
+                    plugin.getLangManager().send(sender, "admin.cell-added", Map.of("cell", cellName, "prison", pName));
+                }
             }
             case "setsizo" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
                 if (!(sender instanceof Player player)) return true;
-                String pName = args.length >= 2 ? args[1].toLowerCase() : "default";
+                String pName = args.length >= 2 ? args[1].toLowerCase() : plugin.getPrisonManager().getDefaultPrisonName();
                 Prison prison = plugin.getPrisonManager().getPrison(pName);
                 if (prison == null) {
-                    sender.sendMessage("§cТюрьма §e" + pName + " §cне найдена.");
+                    plugin.getLangManager().send(sender, "admin.prison-not-found", Map.of("name", pName));
                     return true;
                 }
                 prison.setSizoLocation(player.getLocation());
                 plugin.getPrisonManager().registerOrUpdatePrison(prison);
-                if (pName.equals("default")) {
-                    saveLocationToConfig("prison.sizo-location", player.getLocation());
-                }
-                sender.sendMessage("§aТочка СИЗО для тюрьмы §e" + pName + " §aобновлена.");
+                plugin.getLangManager().send(sender, "admin.sizo-set", Map.of("name", pName));
             }
             case "setrelease" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
                 if (!(sender instanceof Player player)) return true;
-                String pName = args.length >= 2 ? args[1].toLowerCase() : "default";
+                String pName = args.length >= 2 ? args[1].toLowerCase() : plugin.getPrisonManager().getDefaultPrisonName();
                 Prison prison = plugin.getPrisonManager().getPrison(pName);
                 if (prison == null) {
-                    sender.sendMessage("§cТюрьма §e" + pName + " §cне найдена.");
+                    plugin.getLangManager().send(sender, "admin.prison-not-found", Map.of("name", pName));
                     return true;
                 }
                 prison.setReleaseLocation(player.getLocation());
                 plugin.getPrisonManager().registerOrUpdatePrison(prison);
-                if (pName.equals("default")) {
-                    saveLocationToConfig("prison.release-location", player.getLocation());
-                }
-                sender.sendMessage("§aТочка освобождения для тюрьмы §e" + pName + " §aобновлена.");
+                plugin.getLangManager().send(sender, "admin.release-set", Map.of("name", pName));
             }
-            case "listprisons" -> {
-                sender.sendMessage("§6=== Список тюрем ===");
-                for (Prison p : plugin.getPrisonManager().getAllPrisons()) {
-                    long cellsCount = plugin.getCellManager().getAllCells().stream()
-                            .filter(c -> c.getPrisonName().equalsIgnoreCase(p.getName())).count();
-                    sender.sendMessage("§e- " + p.getName() + " §7(мир: " + p.getWorldName() + ", камер: " + cellsCount + ")");
+            case "addsign" -> {
+                if (!checkPerm(sender, "mcrwjail.create")) return true;
+                if (!(sender instanceof Player player)) return true;
+                if (args.length < 2) {
+                    plugin.getLangManager().send(sender, "admin.addsign-usage");
+                    return true;
                 }
+                JailCell cell = plugin.getCellManager().getCellByName(args[1]);
+                if (cell == null) {
+                    plugin.getLangManager().send(sender, "admin.cell-not-found", Map.of("cell", args[1]));
+                    return true;
+                }
+                Block target = player.getTargetBlockExact(5);
+                if (target == null || !(target.getState() instanceof Sign)) {
+                    plugin.getLangManager().send(sender, "admin.not-a-sign");
+                    return true;
+                }
+                cell.addSign(target.getX(), target.getY(), target.getZ());
+                plugin.getDatabaseManager().saveCell(cell);
+                plugin.getLangManager().send(sender, "admin.sign-added", Map.of(
+                        "cell", cell.getName(),
+                        "total", String.valueOf(cell.getSigns().size())
+                ));
             }
-            default -> sender.sendMessage("§cНеизвестная подкоманда.");
+            default -> plugin.getLangManager().send(sender, "admin.unknown-subcommand");
         }
         return true;
+    }
+
+    private boolean checkPerm(CommandSender sender, String perm) {
+        if (sender.hasPermission(perm)) return true;
+        plugin.getLangManager().send(sender, "admin.no-permission");
+        return false;
     }
 
     private String formatBlockLoc(Location loc) {
         return loc.getWorld().getName() + " [" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ() + "]";
     }
 
-    private void saveLocationToConfig(String path, Location loc) {
-        plugin.getConfig().set(path + ".world", loc.getWorld().getName());
-        plugin.getConfig().set(path + ".x", loc.getX());
-        plugin.getConfig().set(path + ".y", loc.getY());
-        plugin.getConfig().set(path + ".z", loc.getZ());
-        plugin.getConfig().set(path + ".yaw", (double) loc.getYaw());
-        plugin.getConfig().set(path + ".pitch", (double) loc.getPitch());
-        plugin.saveConfig();
-    }
-
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("mcrwjail.admin")) return List.of();
         if (args.length == 1) {
-            return List.of("reload", "importlegacy", "setbarrel", "refillbarrels", "pos1", "pos2", "createprison", "addcell", "setsizo", "setrelease", "listprisons").stream()
-                    .filter(s -> s.startsWith(args[0].toLowerCase()))
-                    .toList();
+            List<String> subs = new ArrayList<>();
+            if (sender.hasPermission("mcrwjail.admin")) {
+                subs.addAll(List.of("reload", "listprisons", "setreward", "refillrewards"));
+            }
+            if (sender.hasPermission("mcrwjail.create")) {
+                subs.addAll(List.of("pos1", "pos2", "createprison", "addcell", "setsizo", "setrelease"));
+            }
+            return subs.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
         if (args.length == 2) {
             String sub = args[0].toLowerCase();
-            if (sub.equals("setbarrel")) {
+            if (sub.equals("setreward")) {
                 return List.of("witch", "skeleton", "zombie");
             }
             if (sub.equals("addcell") || sub.equals("setsizo") || sub.equals("setrelease")) {
                 return plugin.getPrisonManager().getAllPrisons().stream()
                         .map(Prison::getName)
                         .filter(n -> n.startsWith(args[1].toLowerCase()))
+                        .toList();
+            }
+            if (sub.equals("addsign")) {
+                return plugin.getCellManager().getAllCells().stream()
+                        .map(JailCell::getName)
+                        .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))
                         .toList();
             }
         }

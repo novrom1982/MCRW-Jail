@@ -20,6 +20,7 @@ public class VoteManager {
     private String reason;
     private final Set<UUID> yesVoters = new HashSet<>();
     private BukkitTask activeTask;
+    private final Set<UUID> noVoters = new HashSet<>();
 
     public VoteManager(MCRWJailPlugin plugin) {
         this.plugin = plugin;
@@ -51,6 +52,7 @@ public class VoteManager {
                 ? customReason
                 : plugin.getConfig().getString("jailvote.reason", "ст.3 п.4 (Голосование игроков)");
         this.yesVoters.clear();
+        this.noVoters.clear();
         this.yesVoters.add(initiator.getUniqueId());
 
         int needed = plugin.getConfig().getInt("jailvote.min-yes-votes", 4);
@@ -75,11 +77,12 @@ public class VoteManager {
 
     public void castYesVote(Player voter) {
         if (!isVoteActive()) return;
-        if (yesVoters.contains(voter.getUniqueId())) {
+        UUID uuid = voter.getUniqueId();
+        if (yesVoters.contains(uuid) || noVoters.contains(uuid)) {
             plugin.getLangManager().send(voter, "vote.already-voted");
             return;
         }
-        yesVoters.add(voter.getUniqueId());
+        yesVoters.add(uuid);
         int needed = plugin.getConfig().getInt("jailvote.min-yes-votes", 4);
         plugin.getLangManager().send(voter, "vote.voted", Map.of(
                 "current", String.valueOf(yesVoters.size()),
@@ -89,6 +92,20 @@ public class VoteManager {
         if (yesVoters.size() >= needed) {
             finishVote(true);
         }
+    }
+
+    public void castNoVote(Player voter) {
+        if (!isVoteActive()) return;
+        UUID uuid = voter.getUniqueId();
+        if (yesVoters.contains(uuid) || noVoters.contains(uuid)) {
+            plugin.getLangManager().send(voter, "vote.already-voted");
+            return;
+        }
+        noVoters.add(uuid);
+        plugin.getLangManager().send(voter, "vote.voted-no", Map.of(
+                "yes", String.valueOf(yesVoters.size()),
+                "no", String.valueOf(noVoters.size())
+        ));
     }
 
     private void finishVote(boolean passed) {
@@ -105,6 +122,7 @@ public class VoteManager {
         this.targetName = null;
         this.reason = null;
         this.yesVoters.clear();
+        this.noVoters.clear();
 
         if (passed) {
             long jailSec = TimeParser.parseToSeconds(plugin.getConfig().getString("jailvote.jail-time", "30m"));

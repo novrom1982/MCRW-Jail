@@ -12,17 +12,20 @@ softdepend:
   - MCRW-NetheriteMobs
   - MCRW-Bank
 
+libraries:
+  - com.zaxxer:HikariCP:6.2.1
+
 commands:
   jail:
-    description: Посадить игрока в тюрьму (поддерживает -t/-r, nopay, wipe, sizo)
-    usage: /jail <игрок> -t <время> -r <причина> [nopay] [wipe] [sizo]
+    description: Посадить игрока в тюрьму (поддерживает -t/-r, -j <тюрьма>, nopay, wipe, sizo)
+    usage: /jail <игрок> -t <время> -r <причина> [-j <тюрьма>] [nopay] [wipe] [sizo]
     permission: mcrwjail.jail
   unjail:
-    description: Освободить игрока из тюрьмы или снять розыск
+    description: Освободить игрока из тюрьмы (оффлайн — при следующем входе)
     usage: /unjail <игрок>
     permission: mcrwjail.unjail
   unjailforce:
-    description: Принудительно удалить заключённого из базы и освободить камеру (без ожидания входа)
+    description: Принудительно удалить заключённого из базы и освободить камеру
     usage: /unjailforce <игрок>
     permission: mcrwjail.unjail
   jailpay:
@@ -45,8 +48,8 @@ commands:
     usage: /jailsurrender
     permission: mcrwjail.surrender
   jailadmin:
-    description: Управление камерами, периметром, бочками наград и импортом БД
-    usage: /jailadmin <reload|importlegacy|setbarrel|refillbarrels|setperimeter|setsizo|setrelease>
+    description: Управление тюрьмами, камерами и призовыми контейнерами
+    usage: /jailadmin <reload|listprisons|pos1|pos2|createprison|addcell|setsizo|setrelease|setreward|refillrewards>
     aliases: [ja]
     permission: mcrwjail.admin
 
@@ -56,6 +59,10 @@ permissions:
   mcrwjail.unjail:
     default: op
   mcrwjail.admin:
+    description: Доступ к базовым админ-командам тюрьмы (reload, listprisons, setreward, refillrewards)
+    default: op
+  mcrwjail.create:
+    description: Право на создание новых тюрем, камер, точек СИЗО и освобождения (pos1, pos2, createprison, addcell, setsizo, setrelease)
     default: op
   mcrwjail.bypass:
     description: Защита от ареста и свободный телепорт в периметр тюрьмы
@@ -63,11 +70,12 @@ permissions:
   mcrwjail.pay:
     default: true
   mcrwjail.vote:
+    description: Право голосовать «За» в активном голосовании (/jailvote yes)
     default: true
+  mcrwjail.vote.start:
+    description: Право запускать голосование за отправку игрока в СИЗО (/jailvote <игрок>)
+    default: op
   mcrwjail.status:
     default: true
   mcrwjail.surrender:
     default: true
-
-libraries:
-  - com.zaxxer:HikariCP:6.2.1

@@ -3,27 +3,30 @@ package ru.mcrealworld.jail.manager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.inventory.ItemStack;
 import ru.mcrealworld.jail.MCRWJailPlugin;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
-public class RewardBarrelManager {
+public class RewardContainerManager {
 
     private final MCRWJailPlugin plugin;
 
-    public RewardBarrelManager(MCRWJailPlugin plugin) {
+    public RewardContainerManager(MCRWJailPlugin plugin) {
         this.plugin = plugin;
     }
 
     /**
-     * Сохраняет текущее содержимое бочки, на которую смотрит админ, как эталон для автовосполнения.
+     * Сохраняет содержимое любого контейнера (бочка, сундук и др.) как шаблон для автовосполнения.
      */
-    public boolean saveBarrelTemplate(String name, Barrel barrel) {
-        Location loc = barrel.getLocation();
-        String base64 = plugin.getInventoryVaultManager().serializeItems(barrel.getInventory().getContents());
+    public boolean saveContainerTemplate(String name, Container container) {
+        Location loc = container.getLocation();
+        String base64 = plugin.getInventoryVaultManager().serializeItems(container.getInventory().getContents());
         String prefix = plugin.getDatabaseManager().getPrefix();
         String sql = """
             INSERT INTO %sreward_barrels (name, world, x, y, z, items_base64)
@@ -42,15 +45,15 @@ public class RewardBarrelManager {
             ps.executeUpdate();
             return true;
         } catch (SQLException e) {
-            plugin.getLogger().severe("Ошибка сохранения шаблона бочки " + name + ": " + e.getMessage());
+            plugin.getLogger().severe("Ошибка сохранения призового контейнера " + name + ": " + e.getMessage());
             return false;
         }
     }
 
     /**
-     * Восполняет все зарегистрированные наградные бочки в комнатах мобов.
+     * Восполняет все зарегистрированные призовые контейнеры (бочки, сундуки).
      */
-    public int refillAllBarrels() {
+    public int refillAllContainers() {
         String prefix = plugin.getDatabaseManager().getPrefix();
         String sql = "SELECT name, world, x, y, z, items_base64 FROM " + prefix + "reward_barrels";
         int restored = 0;
@@ -70,14 +73,14 @@ public class RewardBarrelManager {
                 ItemStack[] items = plugin.getInventoryVaultManager().deserializeItems(base64);
 
                 Block block = world.getBlockAt(x, y, z);
-                if (block.getState() instanceof Barrel barrel) {
-                    barrel.getInventory().setContents(items);
-                    barrel.update(true, false);
+                if (block.getState() instanceof Container container) {
+                    container.getInventory().setContents(items);
+                    container.update(true, false);
                     restored++;
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Ошибка восполнения наградных бочек: " + e.getMessage());
+            plugin.getLogger().severe("Ошибка восполнения призовых контейнеров: " + e.getMessage());
         }
         return restored;
     }

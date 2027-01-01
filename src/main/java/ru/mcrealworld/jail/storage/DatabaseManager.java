@@ -160,6 +160,9 @@ public class DatabaseManager {
             try {
                 st.executeUpdate("ALTER TABLE " + prefix + "prisoners ADD COLUMN prison_name VARCHAR(64) NOT NULL DEFAULT 'default'");
             } catch (SQLException ignored) {}
+            try {
+                st.executeUpdate("ALTER TABLE " + prefix + "cells ADD COLUMN signs TEXT NULL");
+            } catch (SQLException ignored) {}
         }
     }
     public List<Prison> loadAllPrisons() {
@@ -265,6 +268,7 @@ public class DatabaseManager {
                 );
                 cell.setPrisonName(rs.getString("prison_name"));
                 list.add(cell);
+                cell.loadSignsFromString(rs.getString("signs"));
             }
         } catch (SQLException e) {
             plugin.getLogger().severe("Ошибка загрузки камер: " + e.getMessage());
@@ -274,12 +278,12 @@ public class DatabaseManager {
 
     public void saveCell(JailCell cell) {
         String sql = """
-            INSERT INTO %scells (prison_name, name, world, x, y, z, yaw, pitch, sign_x, sign_y, sign_z, occupant_uuid)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO %scells (prison_name, name, world, x, y, z, yaw, pitch, sign_x, sign_y, sign_z, signs, occupant_uuid)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
             prison_name=VALUES(prison_name), world=VALUES(world), x=VALUES(x), y=VALUES(y), z=VALUES(z),
             yaw=VALUES(yaw), pitch=VALUES(pitch), sign_x=VALUES(sign_x), sign_y=VALUES(sign_y),
-            sign_z=VALUES(sign_z), occupant_uuid=VALUES(occupant_uuid)
+            sign_z=VALUES(sign_z), signs=VALUES(signs), occupant_uuid=VALUES(occupant_uuid)
         """.formatted(prefix);
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, cell.getPrisonName());
@@ -290,21 +294,24 @@ public class DatabaseManager {
             ps.setDouble(6, cell.getZ());
             ps.setFloat(7, cell.getYaw());
             ps.setFloat(8, cell.getPitch());
-            if (cell.hasSign()) {
-                ps.setInt(9, cell.getSignX());
-                ps.setInt(10, cell.getSignY());
-                ps.setInt(11, cell.getSignZ());
+            if (cell.hasSigns()) {
+                int[] first = cell.getSigns().getFirst();
+                ps.setInt(9, first[0]);
+                ps.setInt(10, first[1]);
+                ps.setInt(11, first[2]);
             } else {
                 ps.setNull(9, Types.INTEGER);
                 ps.setNull(10, Types.INTEGER);
                 ps.setNull(11, Types.INTEGER);
             }
-            ps.setString(12, cell.getOccupantUuid() != null ? cell.getOccupantUuid().toString() : null);
+            ps.setString(12, cell.serializeSigns());
+            ps.setString(13, cell.getOccupantUuid() != null ? cell.getOccupantUuid().toString() : null);
             ps.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().severe("Ошибка сохранения камеры " + cell.getName() + ": " + e.getMessage());
         }
     }
+
 
     public void updateCellOccupant(int cellId, UUID occupant) {
         String sql = "UPDATE " + prefix + "cells SET occupant_uuid = ? WHERE id = ?";

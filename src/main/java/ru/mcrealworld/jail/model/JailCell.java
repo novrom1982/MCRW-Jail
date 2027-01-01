@@ -4,11 +4,15 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 public class JailCell {
     private final int id;
     private final String name;
+    private String prisonName = "default";
     private final String worldName;
     private final double x;
     private final double y;
@@ -16,16 +20,8 @@ public class JailCell {
     private final float yaw;
     private final float pitch;
 
-    private Integer signX;
-    private Integer signY;
-    private Integer signZ;
-
+    private final List<int[]> signs = new ArrayList<>();
     private UUID occupantUuid;
-
-    private String prisonName = "default";
-
-    public String getPrisonName() { return prisonName != null ? prisonName : "default"; }
-    public void setPrisonName(String prisonName) { this.prisonName = (prisonName != null && !prisonName.isBlank()) ? prisonName.toLowerCase() : "default"; }
 
     public JailCell(int id, String name, String worldName, double x, double y, double z, float yaw, float pitch,
                     Integer signX, Integer signY, Integer signZ, UUID occupantUuid) {
@@ -37,14 +33,18 @@ public class JailCell {
         this.z = z;
         this.yaw = yaw;
         this.pitch = pitch;
-        this.signX = signX;
-        this.signY = signY;
-        this.signZ = signZ;
+        if (signX != null && signY != null && signZ != null) {
+            this.signs.add(new int[]{signX, signY, signZ});
+        }
         this.occupantUuid = occupantUuid;
     }
 
     public int getId() { return id; }
     public String getName() { return name; }
+    public String getPrisonName() { return prisonName != null ? prisonName : "default"; }
+    public void setPrisonName(String prisonName) {
+        this.prisonName = (prisonName != null && !prisonName.isBlank()) ? prisonName.toLowerCase() : "default";
+    }
     public String getWorldName() { return worldName; }
     public double getX() { return x; }
     public double getY() { return y; }
@@ -52,16 +52,56 @@ public class JailCell {
     public float getYaw() { return yaw; }
     public float getPitch() { return pitch; }
 
-    public Integer getSignX() { return signX; }
-    public Integer getSignY() { return signY; }
-    public Integer getSignZ() { return signZ; }
-    public void setSignCoords(Integer sx, Integer sy, Integer sz) {
-        this.signX = sx;
-        this.signY = sy;
-        this.signZ = sz;
+    public List<int[]> getSigns() {
+        return Collections.unmodifiableList(signs);
     }
-    public boolean hasSign() {
-        return signX != null && signY != null && signZ != null;
+
+    public boolean hasSigns() {
+        return !signs.isEmpty();
+    }
+
+    public void addSign(int sx, int sy, int sz) {
+        for (int[] existing : signs) {
+            if (existing[0] == sx && existing[1] == sy && existing[2] == sz) return;
+        }
+        signs.add(new int[]{sx, sy, sz});
+    }
+
+    public void clearSigns() {
+        signs.clear();
+    }
+
+    public String serializeSigns() {
+        if (signs.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder();
+        for (int[] s : signs) {
+            if (!sb.isEmpty()) sb.append(";");
+            sb.append(s[0]).append(",").append(s[1]).append(",").append(s[2]);
+        }
+        return sb.toString();
+    }
+
+    public void loadSignsFromString(String raw) {
+        if (raw == null || raw.isBlank()) return;
+        for (String part : raw.split(";")) {
+            String[] coords = part.trim().split(",");
+            if (coords.length == 3) {
+                try {
+                    addSign(Integer.parseInt(coords[0]), Integer.parseInt(coords[1]), Integer.parseInt(coords[2]));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+    }
+
+    public List<Location> toSignLocations() {
+        if (signs.isEmpty()) return List.of();
+        World world = Bukkit.getWorld(worldName);
+        if (world == null) return List.of();
+        List<Location> list = new ArrayList<>(signs.size());
+        for (int[] s : signs) {
+            list.add(new Location(world, s[0], s[1], s[2]));
+        }
+        return list;
     }
 
     public UUID getOccupantUuid() { return occupantUuid; }
@@ -72,12 +112,5 @@ public class JailCell {
         World world = Bukkit.getWorld(worldName);
         if (world == null) return null;
         return new Location(world, x, y, z, yaw, pitch);
-    }
-
-    public Location toSignLocation() {
-        if (!hasSign()) return null;
-        World world = Bukkit.getWorld(worldName);
-        if (world == null) return null;
-        return new Location(world, signX, signY, signZ);
     }
 }
