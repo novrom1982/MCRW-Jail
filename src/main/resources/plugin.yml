@@ -51,7 +51,6 @@ commands:
     description: Управление тюрьмами, камерами и призовыми контейнерами
     usage: /jailadmin <reload|listprisons|pos1|pos2|createprison|addcell|setsizo|setrelease|setreward|refillrewards>
     aliases: [ja]
-    permission: mcrwjail.admin
 
 permissions:
   mcrwjail.jail:
