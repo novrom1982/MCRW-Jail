@@ -79,6 +79,12 @@ restrictions:
     - "STONE_PRESSURE_PLATE"
     - "LIGHT_WEIGHTED_PRESSURE_PLATE"
     - "HEAVY_WEIGHTED_PRESSURE_PLATE"
+  # Разрешённые команды для телепортации ко входу в тюрьму с воли (остальные /tp, /tpa, /back блокируются)
+  allowed-teleport-commands:
+    - "/rg tp"
+    - "/region tp"
+    - "/warp"
+
 jailpay:
   enabled: true
   price-per-minute: 10.0

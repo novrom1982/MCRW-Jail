@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.block.sign.SignSide;
@@ -129,15 +128,4 @@ public class CellManager {
         return prison != null ? prison.getReleaseLocation() : null;
     }
 
-    private Location readLocationFromConfig(String path) {
-        String worldName = plugin.getConfig().getString(path + ".world", "world");
-        var world = Bukkit.getWorld(worldName);
-        if (world == null) return null;
-        double x = plugin.getConfig().getDouble(path + ".x");
-        double y = plugin.getConfig().getDouble(path + ".y");
-        double z = plugin.getConfig().getDouble(path + ".z");
-        float yaw = (float) plugin.getConfig().getDouble(path + ".yaw", 0.0);
-        float pitch = (float) plugin.getConfig().getDouble(path + ".pitch", 0.0);
-        return new Location(world, x, y, z, yaw, pitch);
-    }
 }
