@@ -48,6 +48,6 @@
 
 ## Документация
 
-Подробное описание всех команд, прав, параметров `config.yml` и методов `MCRWJailAPI` доступно в разделе **[Wiki]([../../wiki](https://github.com/novrom1982/MCRW-Jail/wiki))** репозитория.
+Подробное описание всех команд, прав, параметров `config.yml` и методов `MCRWJailAPI` доступно в разделе **[Wiki](https://github.com/novrom1982/MCRW-Jail/wiki)** репозитория.
 
 Разработано специально для проекта **[MC Real World](http://mcrealworld.ru)**.
