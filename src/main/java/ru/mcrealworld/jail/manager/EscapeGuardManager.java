@@ -9,7 +9,6 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import ru.mcrealworld.jail.MCRWJailPlugin;
 import ru.mcrealworld.jail.api.JailType;
-import ru.mcrealworld.jail.model.JailCell;
 import ru.mcrealworld.jail.model.PrisonerData;
 import ru.mcrealworld.jail.util.TimeParser;
 
